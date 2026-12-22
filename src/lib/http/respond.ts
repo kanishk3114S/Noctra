@@ -33,12 +33,14 @@ export async function respondToChange(request: Request, change: () => Promise<Ch
   }
 }
 
-/** Answers a read with the signed-in person's own data, never cached. */
+/** Answers a read with the signed-in person's own data, never cached. `load` may build its own response, for a file. */
 export async function respondToRead(isValid: boolean, problem: string, load: () => Promise<unknown>): Promise<Response> {
   try {
     if (!(await getSessionUser())) return fail(401, { message: SIGNED_OUT });
     if (!isValid) return fail(400, { message: problem });
-    return Response.json(await load(), { headers: { "Cache-Control": "private, no-store" } });
+    const loaded = await load();
+    if (loaded instanceof Response) return loaded;
+    return Response.json(loaded, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     unstable_rethrow(error);
     console.error(error);

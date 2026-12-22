@@ -1,6 +1,6 @@
 # NOCTRA — Product Requirements Document
 
-**Version:** 1.7  
+**Version:** 1.8  
 **Date:** December 22, 2026  
 **Status:** Ready for implementation  
 **Product:** Full-stack sleep and personal goal tracking platform  
@@ -480,13 +480,13 @@ Required metrics:
 
 ### 9.1 Charts
 
-Use Recharts for:
+Charts are drawn with the product's own marks in plain HTML, without a chart library. That keeps the page light and the charts in the same language as the heatmap and the night axis. They cover:
 
 - Sleep duration over time.
 - Target versus actual.
-- Weekly average sleep.
-- Bedtime trends.
-- Goal completion.
+- Weekly average sleep, used for ranges over 92 days.
+- Bedtime and wake-up trends.
+- Goal completion, beside the sleep of the same day.
 
 ### 9.2 Date Filters
 
@@ -495,7 +495,7 @@ Use Recharts for:
 - Last 90 days.
 - Current year.
 - Previous year.
-- Custom date range.
+- Custom date range, up to two years.
 
 ### 9.3 Formulas
 
@@ -507,7 +507,29 @@ Target achievement:
 
 Days meeting target / Days with recorded sleep × 100.
 
-All metric definitions must be documented.
+Bedtime and wake-up averages:
+
+Clock times averaged around the clock, straight through midnight. Main sleep only; naps are left out. The longest counts if a day has two.
+
+Bedtime drift (consistency):
+
+Average distance of each bedtime from the average bedtime. Smaller is steadier.
+
+Median:
+
+The middle recorded day, or halfway between the middle two.
+
+Streaks:
+
+Calendar days in a row on target. The longest is within the chosen dates; the current one ends today, or yesterday while today is not logged.
+
+Goals beside sleep:
+
+Days a goal met its target / Days it was recorded × 100, split by whether that date's sleep met the sleep target. Shown only with at least 5 recorded days on each side, and never described as cause and effect.
+
+### 9.4 CSV Export
+
+Two files, sleep and goals, with everything the user recorded. Text that a spreadsheet would run as a formula is stored as text.
 
 ---
 
@@ -657,7 +679,6 @@ Timezone handling must use actual timestamps, local reporting dates and stored t
 | Radix UI | Accessible primitives |
 | Motion | Animations |
 | Lucide React | Icons |
-| Recharts | Analytics |
 | date-fns | Date calculations |
 | @date-fns/tz | Timezone utilities |
 | React Hook Form | Forms |
@@ -1346,10 +1367,11 @@ The Skills CLI may use `.agents/skills/` as its canonical project directory and 
 | POST | `/api/sleep-sessions` | Create session |
 | PATCH | `/api/sleep-sessions/[id]` | Update session |
 | DELETE | `/api/sleep-sessions/[id]` | Delete session |
-| GET | `/api/analytics/sleep` | Calculate statistics |
+| GET | `/api/insights?from=2023-01-01&to=2023-12-31` | Sleep and goal days for a range Insights has not loaded |
+| GET | `/api/export/sleep`, `/api/export/goals` | Everything recorded, as CSV |
 | GET | `/api/sleep-days?year=2025` | Total sleep per date for one year |
 
-`GET /api/sleep-sessions` takes `?date=YYYY-MM-DD` and returns that day's sleep for the heatmap. The Sleep page reads its history on the server. `/api/analytics/sleep` is not built yet; statistics are calculated on the server while the page loads.
+`GET /api/sleep-sessions` takes `?date=YYYY-MM-DD` and returns that day's sleep for the heatmap. The Sleep page reads its history on the server. Insights loads this year and last year with the page, so changing between preset ranges asks the server for nothing.
 
 A client sends the waking date, both clock times and the timezone. The server works out the timestamps and rejects times that are in the future, skipped by a clock change, longer than 24 hours or overlapping another entry. Changes are accepted only from NOCTRA's own origin.
 

@@ -1,19 +1,22 @@
 import "server-only";
 
 import type { SleepSession } from "@/db/types";
+import type { SleepRecord } from "@/features/insights/sleep-insights";
 import { getOrCreateProfile } from "@/features/profile/profile";
 import { requireUser } from "@/lib/auth/session";
 import { getDataApi } from "@/lib/data-api/client";
+import { readAll } from "@/lib/data-api/read-all";
 import type { ChangeOutcome } from "@/lib/http/respond";
 
-import { type SleepDay, totalByDay } from "./days";
-import { describeSession } from "./describe-session";
+import { minutesAsleep, type SleepDay, totalByDay } from "./days";
+import { describeSession, localTimes } from "./describe-session";
 import { resolveSession } from "./resolve-session";
 import type { ValidSleepInput } from "./schema";
 
 const OVERLAP = "23P01";
 const CHECK_VIOLATION = "23514";
-const PAGE_SIZE = 1000;
+/** Stands in for "no end". */
+const LAST_DATE = "9999-12-31";
 
 const GONE: ChangeOutcome = { ok: false, status: 404, message: "This sleep was already deleted. Reload the page to see the latest." };
 
@@ -43,19 +46,37 @@ export async function listSessionsOn(date: string): Promise<SleepSession[]> {
 }
 
 /** Total sleep for every recorded date from `from` on, or up to and including `to`. */
-export async function listSleepDays(from: string, to?: string): Promise<SleepDay[]> {
-  const rows: Pick<SleepSession, "sleep_date" | "start_at" | "end_at">[] = [];
-  let total: number;
-  do {
+export async function listSleepDays(from: string, to = LAST_DATE): Promise<SleepDay[]> {
+  const rows = await readAll("sleep totals", async (first, last) => {
     const table = await sleepSessions();
-    let query = table.select("sleep_date, start_at, end_at", { count: "exact" }).gte("sleep_date", from);
-    if (to) query = query.lte("sleep_date", to);
-    const { data, error, count } = await query.order("end_at").range(rows.length, rows.length + PAGE_SIZE - 1);
-    if (error) throw new Error(`Could not load sleep totals (${error.code})`);
-    rows.push(...data);
-    total = data.length === 0 ? 0 : (count ?? 0);
-  } while (rows.length < total);
+    return table.select("sleep_date, start_at, end_at", { count: "exact" }).gte("sleep_date", from).lte("sleep_date", to).order("end_at").range(first, last);
+  });
   return totalByDay(rows);
+}
+
+/** Every night and nap with its clock times, for Insights. */
+export async function listSleepRecords(from: string, to = LAST_DATE): Promise<SleepRecord[]> {
+  const rows = await readAll("sleep times", async (first, last) => {
+    const table = await sleepSessions();
+    return table
+      .select("sleep_date, start_at, end_at, timezone, session_type", { count: "exact" })
+      .gte("sleep_date", from)
+      .lte("sleep_date", to)
+      .order("end_at")
+      .range(first, last);
+  });
+  return rows.map((row) => {
+    const { start, end } = localTimes(row);
+    return { date: row.sleep_date, minutes: minutesAsleep(row), bedtime: start.minutes, waking: end.minutes, isNight: row.session_type === "main" };
+  });
+}
+
+/** Everything ever recorded, oldest first, for the download. */
+export async function listAllSessions(): Promise<SleepSession[]> {
+  return readAll("sleep for the download", async (first, last) => {
+    const table = await sleepSessions();
+    return table.select("*", { count: "exact" }).order("end_at").range(first, last);
+  });
 }
 
 type Row = Pick<SleepSession, "sleep_date" | "start_at" | "end_at" | "timezone" | "session_type" | "quality" | "note">;

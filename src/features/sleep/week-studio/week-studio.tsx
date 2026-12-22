@@ -9,12 +9,22 @@ import { cn } from "@/lib/utils";
 
 import { DEFAULT_SLEEP_TARGET_MINUTES, formatDuration } from "../night";
 import { NightAxisLabels } from "../night-axis";
-import { summarizeNights } from "../week";
+import { FormulaCard, type Measure } from "../formula-card";
+import { formatAxisClock, type NightsSummary, summarizeNights } from "../week";
 import { DurationCard } from "./duration-card";
 import { EXAMPLE_WEEK, type WeekNight } from "./example-week";
-import { FormulaCard } from "./formula-card";
 import { NightRow } from "./night-row";
 import { WeekReport } from "./week-report";
+
+function buildMeasures(summary: NightsSummary, target: number): Measure[] {
+  const { recorded, totalMinutes, averageMinutes, onTarget, targetShare, averageBedtime, bedtimeSpread } = summary;
+  return [
+    { name: "Average", value: formatDuration(averageMinutes), working: `${formatDuration(totalMinutes)} of sleep, shared across ${recorded} recorded nights.` },
+    { name: "Target met", value: `${targetShare}%`, working: `${onTarget} of ${recorded} recorded nights reached ${formatDuration(target)}.` },
+    { name: "Bedtime", value: formatAxisClock(averageBedtime), working: `The middle point of ${recorded} bedtimes, counted straight through midnight.` },
+    { name: "Drift", value: formatDuration(bedtimeSpread), working: "How far a bedtime usually lands from your average one. Smaller is steadier." },
+  ];
+}
 
 /**
  * A week you can drag. Seven nights run through the target into a report, and
@@ -92,7 +102,7 @@ export function WeekStudio({ target = DEFAULT_SLEEP_TARGET_MINUTES }: { target?:
           <WeekReport nights={nights} summary={summary} target={target} print={print} activeDay={active === null ? null : nights[active].day} />
         </div>
       </Panel>
-      <FormulaCard summary={summary} target={target} />
+      <FormulaCard measures={buildMeasures(summary, target)} />
       <DurationCard nights={nights} target={target} />
     </div>
   );

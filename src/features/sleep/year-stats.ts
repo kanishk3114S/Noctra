@@ -4,10 +4,10 @@ import { MINUTES_PER_HOUR } from "@/lib/dates/minutes";
 import { bestStreak, type SleepDay, summarizeDurations } from "./days";
 import { formatDuration } from "./night";
 
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
+export const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
 /** Past 100 hours the minutes are noise. */
-function formatTotal(minutes: number): string {
+export function formatTotal(minutes: number): string {
   const hours = minutes / MINUTES_PER_HOUR;
   return hours < 100 ? formatDuration(minutes) : `${Math.round(hours).toLocaleString("en-US")}h`;
 }

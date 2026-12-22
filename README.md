@@ -47,7 +47,7 @@ NOCTRA is in active development and isn't deployed yet.
 | Sleep logging and history | Done |
 | Sleep calendar: year, month, week | Done |
 | Goals, each with its own calendar | Done |
-| Insights: charts, date ranges, CSV export | Next. The page shows a labelled example week |
+| Insights: charts, date ranges, goals beside sleep, CSV export | Done |
 | Editable settings and account deletion | Done |
 | Deployment | Planned |
 

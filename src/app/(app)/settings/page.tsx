@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 
 import { PageHeader } from "@/components/layout/page-header";
@@ -62,7 +63,7 @@ async function Account() {
         </form>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t pt-5">
-        <p className="type-body max-w-sm text-pretty text-muted-foreground">Deleting your account removes your login and everything you recorded.</p>
+        <p className="type-body max-w-sm text-pretty text-muted-foreground">Deleting your account removes your login and everything you recorded. You can download it first from <Link href="/insights" className="text-foreground underline decoration-input underline-offset-4 hover:decoration-foreground">Insights</Link>.</p>
         <DeleteAccount email={email} />
       </div>
     </Panel>

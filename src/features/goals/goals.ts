@@ -4,12 +4,14 @@ import type { Goal, GoalEntry } from "@/db/types";
 import { getOrCreateProfile } from "@/features/profile/profile";
 import { requireUser } from "@/lib/auth/session";
 import { getDataApi } from "@/lib/data-api/client";
+import { readAll } from "@/lib/data-api/read-all";
 import type { ChangeOutcome } from "@/lib/http/respond";
 
 import { amountProblem, type GoalDay, MAX_GOALS } from "./goal";
 import type { ValidEntryInput, ValidGoalInput } from "./schema";
 
-const PAGE_SIZE = 1000;
+/** Stands in for "no end". */
+const LAST_DATE = "9999-12-31";
 /** The earliest place on Earth is 14 hours ahead of UTC. */
 const MOST_AHEAD_MS = 14 * 60 * 60 * 1000;
 
@@ -43,22 +45,22 @@ export async function getGoal(id: string): Promise<Goal | null> {
 
 type DayOfGoal = GoalDay & Pick<GoalEntry, "goal_id">;
 
-/** Recorded days, oldest first: of one goal for good, or of every goal from a date on. */
-export async function listGoalDays(filter: { goalId: string } | { from: string }): Promise<DayOfGoal[]> {
-  const rows: DayOfGoal[] = [];
-  let total: number;
-  do {
+/** Recorded days, oldest first: of one goal for good, or of every goal between two dates. */
+export async function listGoalDays(filter: { goalId: string } | { from: string; to?: string }): Promise<DayOfGoal[]> {
+  return readAll("goal progress", async (first, last) => {
     const table = await goalEntries();
     const query = table.select("goal_id, entry_date, value", { count: "exact" });
-    const { data, error, count } = await ("goalId" in filter ? query.eq("goal_id", filter.goalId) : query.gte("entry_date", filter.from))
-      .order("entry_date")
-      .order("id")
-      .range(rows.length, rows.length + PAGE_SIZE - 1);
-    if (error) throw new Error(`Could not load goal progress (${error.code})`);
-    rows.push(...data);
-    total = data.length === 0 ? 0 : (count ?? 0);
-  } while (rows.length < total);
-  return rows;
+    const chosen = "goalId" in filter ? query.eq("goal_id", filter.goalId) : query.gte("entry_date", filter.from).lte("entry_date", filter.to ?? LAST_DATE);
+    return chosen.order("entry_date").order("id").range(first, last);
+  });
+}
+
+/** Every recorded day with its note, oldest first, for the download. */
+export async function listAllEntries(): Promise<GoalEntry[]> {
+  return readAll("goal progress for the download", async (first, last) => {
+    const table = await goalEntries();
+    return table.select("*", { count: "exact" }).order("entry_date").order("id").range(first, last);
+  });
 }
 
 /** The latest recorded days, newest first. */
