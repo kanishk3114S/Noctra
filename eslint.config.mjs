@@ -15,6 +15,8 @@ const eslintConfig = defineConfig([
     // Vendored agent skills, not application code.
     ".claude/**",
     ".agents/**",
+    // Written by an editor extension, never committed.
+    ".github/modernize/**",
   ]),
 ]);
 

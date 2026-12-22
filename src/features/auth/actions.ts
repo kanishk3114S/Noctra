@@ -127,7 +127,14 @@ async function clearAuthCookies() {
 }
 
 export async function logOut() {
-  if (isAuthConfigured()) await getAuth().signOut();
+  if (isAuthConfigured()) {
+    try {
+      await getAuth().signOut();
+    } catch (error) {
+      // The name only: a message could carry the request, cookies included.
+      console.error(`Neon Auth could not end the session (${error instanceof Error ? error.name : "unknown"})`);
+    }
+  }
   // Neon clears these too, but logging out must work here even if Neon is down.
   await clearAuthCookies();
   redirect("/login");

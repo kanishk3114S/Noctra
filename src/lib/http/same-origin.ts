@@ -4,7 +4,9 @@
  */
 export function isSameOrigin(request: Request): boolean {
   const origin = request.headers.get("origin");
-  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
+  // Each proxy adds the host it saw, so the first one is the address in the browser.
+  const forwarded = request.headers.get("x-forwarded-host")?.split(",")[0].trim();
+  const host = forwarded || request.headers.get("host");
   if (!origin || !host || !URL.canParse(origin)) return false;
   return new URL(origin).host === host;
 }
