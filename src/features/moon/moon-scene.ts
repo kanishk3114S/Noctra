@@ -129,6 +129,8 @@ export type MoonScene = {
   drag: (yaw: number, pitch: number) => void;
   release: () => void;
   setSpinning: (spinning: boolean) => void;
+  /** Reads the design tokens again, after the theme changed. */
+  refreshColors: () => void;
   dispose: () => void;
 };
 
@@ -153,7 +155,12 @@ export function createMoonScene(canvas: HTMLCanvasElement, options: MoonSceneOpt
   if (!gl) throw new Error("WebGL 2 is not available");
 
   const program = createProgram(gl);
-  const [shadow, waking, ...heat] = readColors(canvas, ["--background-secondary", "--waking", ...[0, 1, 2, 3, 4, 5].map((level) => `--heat-${level}`)]);
+  /** The colour of the unlit side, and of every night. */
+  function currentColors() {
+    const [shadow, waking, ...heat] = readColors(canvas, ["--background-secondary", "--waking", ...[0, 1, 2, 3, 4, 5].map((level) => `--heat-${level}`)]);
+    return { shadow, nightColors: new Float32Array(levels.flatMap((level, index) => (index === todayIndex && level === 0 ? waking : heat[level]))) };
+  }
+  const { shadow, nightColors } = currentColors();
 
   const attribute = (name: string, data: Float32Array, size: number, stride: number, offset: number, perNight: boolean, usage: number = gl.STATIC_DRAW) => {
     const buffer = gl.createBuffer();
@@ -172,14 +179,15 @@ export function createMoonScene(canvas: HTMLCanvasElement, options: MoonSceneOpt
   attribute("normal", tile, 3, 24, 12, false);
   attribute("night", new Float32Array(nights.flat()), 3, 0, 0, true);
   attribute("east", new Float32Array(nights.flatMap((night) => tileAxes(night).east)), 3, 0, 0, true);
-  attribute("color", new Float32Array(levels.flatMap((level, index) => (index === todayIndex && level === 0 ? waking : heat[level]))), 3, 0, 0, true);
+  const colorBuffer = attribute("color", nightColors, 3, 0, 0, true);
   const lifts = new Float32Array(nights.length);
   const liftBuffer = attribute("lift", lifts, 1, 0, 0, true, gl.DYNAMIC_DRAW);
 
   gl.useProgram(program);
   gl.enable(gl.DEPTH_TEST);
   gl.uniform3fv(gl.getUniformLocation(program, "light"), LIGHT);
-  gl.uniform3fv(gl.getUniformLocation(program, "shadow"), shadow);
+  const shadowUniform = gl.getUniformLocation(program, "shadow");
+  gl.uniform3fv(shadowUniform, shadow);
   const viewUniform = gl.getUniformLocation(program, "view");
 
   let { yaw, pitch } = options.view;
@@ -312,6 +320,13 @@ export function createMoonScene(canvas: HTMLCanvasElement, options: MoonSceneOpt
     },
     setSpinning(next) {
       spinning = next;
+      wake();
+    },
+    refreshColors() {
+      const next = currentColors();
+      gl.uniform3fv(shadowUniform, next.shadow);
+      gl.bindBuffer(gl.ARRAY_BUFFER, colorBuffer);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, next.nightColors);
       wake();
     },
     dispose() {

@@ -21,13 +21,15 @@ type AuthFormProps = {
   fields: AuthField[];
   submitLabel: string;
   pendingLabel: string;
+  /** Red for a form that deletes something. */
+  submitVariant?: React.ComponentProps<typeof Button>["variant"];
   /** Sent with the form but not shown, such as a reset token. */
   hidden?: Record<string, string>;
   /** A way out, shown under the submit button. */
   cancel?: React.ReactNode;
 };
 
-export function AuthForm({ action, fields, submitLabel, pendingLabel, hidden = {}, cancel }: AuthFormProps) {
+export function AuthForm({ action, fields, submitLabel, pendingLabel, submitVariant, hidden = {}, cancel }: AuthFormProps) {
   const [state, formAction, isPending] = useActionState(action, { status: "idle" });
 
   if (state.status === "done") {
@@ -69,7 +71,7 @@ export function AuthForm({ action, fields, submitLabel, pendingLabel, hidden = {
       <p role="alert" className="type-body text-destructive empty:hidden">
         {state.message}
       </p>
-      <Button type="submit" disabled={isPending}>
+      <Button type="submit" variant={submitVariant} disabled={isPending}>
         {isPending ? pendingLabel : submitLabel}
       </Button>
       {cancel}

@@ -67,7 +67,7 @@ function DeleteGoal({ goal, recordedDays }: { goal: Goal; recordedDays: number }
   return (
     <Dialog onOpenChange={() => setProblem(null)}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label={`Delete ${goal.name}`}>
+        <Button variant="ghost" size="icon" className="hover:text-destructive" aria-label={`Delete ${goal.name}`}>
           <Trash2 aria-hidden strokeWidth={1.5} />
         </Button>
       </DialogTrigger>
@@ -86,7 +86,7 @@ function DeleteGoal({ goal, recordedDays }: { goal: Goal; recordedDays: number }
           <DialogClose asChild>
             <Button variant="secondary">Keep it</Button>
           </DialogClose>
-          <Button onClick={confirm} aria-disabled={isDeleting}>
+          <Button variant="destructive" onClick={confirm} aria-disabled={isDeleting}>
             {isDeleting ? "Deleting" : "Delete goal"}
           </Button>
         </DialogFooter>

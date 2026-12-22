@@ -4,13 +4,15 @@ import { Slot } from "radix-ui";
 import { cn } from "@/lib/utils";
 
 export const buttonVariants = cva(
-  "type-body inline-flex shrink-0 items-center justify-center gap-2 rounded-md font-semibold whitespace-nowrap transition-[background-color,border-color,color,translate] duration-150 ease-out active:translate-y-px disabled:pointer-events-none disabled:opacity-55 [&_svg]:size-4 [&_svg]:shrink-0",
+  "type-body inline-flex shrink-0 items-center justify-center gap-2 rounded-md font-semibold whitespace-nowrap transition-[background-color,border-color,color,translate] duration-150 ease-out active:translate-y-px disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
         primary: "bg-primary text-primary-foreground hover:bg-primary-hover",
-        secondary: "border border-input text-foreground hover:border-foreground",
+        secondary: "border border-secondary-border bg-secondary text-secondary-foreground hover:border-secondary-border-hover hover:bg-secondary-hover",
         ghost: "text-muted-foreground hover:bg-surface-raised hover:text-foreground",
+        destructive: "bg-destructive-solid text-destructive-solid-foreground hover:bg-destructive-solid-hover",
+        destructiveSubtle: "border border-destructive-subtle-border bg-destructive-subtle text-destructive-subtle-foreground hover:border-destructive hover:text-destructive",
       },
       size: {
         default: "h-10 px-4 pointer-coarse:h-11",

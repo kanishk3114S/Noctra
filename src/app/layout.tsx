@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Hanken_Grotesk, Lexend } from "next/font/google";
 
 import { SIDEBAR_INIT_SCRIPT } from "@/components/layout/sidebar-state";
+import { THEME_INIT_SCRIPT } from "@/components/layout/theme-state";
 import { siteUrl } from "@/lib/site-url";
 
 import "./globals.css";
@@ -20,15 +21,19 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  colorScheme: "dark",
-  themeColor: "#0c1119",
+  colorScheme: "dark light",
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: "#0b1020" },
+    { media: "(prefers-color-scheme: light)", color: "#f4f6fb" },
+  ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    // The script below sets data-sidebar before React hydrates this element.
+    // The scripts below set data-theme and data-sidebar before React hydrates this element.
     <html lang="en" className={`${lexend.variable} ${hanken.variable} antialiased`} suppressHydrationWarning>
       <body>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: SIDEBAR_INIT_SCRIPT }} />
         {children}
       </body>

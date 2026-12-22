@@ -4,9 +4,13 @@ import { LogoMark, Wordmark } from "./logo";
 import { NavLink } from "./nav-link";
 import { NAVIGATION_ITEMS } from "./navigation";
 import { SidebarToggle } from "./sidebar-toggle";
+import { ThemeToggle } from "./theme-toggle";
 
 const rowClass =
   "type-body flex h-10 w-full items-center gap-2.5 rounded-md px-3 text-muted-foreground transition-colors hover:bg-surface hover:text-foreground";
+
+const currentClass =
+  "relative before:absolute before:inset-y-2 before:left-0 before:w-0.75 before:bg-nav-active-bar before:opacity-0 aria-[current=page]:bg-nav-active aria-[current=page]:font-semibold aria-[current=page]:text-nav-active-foreground aria-[current=page]:before:opacity-100";
 
 export function Sidebar() {
   return (
@@ -23,7 +27,7 @@ export function Sidebar() {
         <ul className="flex flex-col gap-1">
           {NAVIGATION_ITEMS.map(({ label, href, icon: Icon }) => (
             <li key={href}>
-              <NavLink href={href} title={label} className={`${rowClass} aria-[current=page]:bg-surface-raised aria-[current=page]:text-primary`}>
+              <NavLink href={href} title={label} className={`${rowClass} ${currentClass}`}>
                 <Icon aria-hidden className="size-4.5 shrink-0" strokeWidth={1.5} />
                 <span className="sidebar-collapsed:sr-only">{label}</span>
               </NavLink>
@@ -32,7 +36,8 @@ export function Sidebar() {
         </ul>
       </nav>
 
-      <SidebarToggle className={`${rowClass} mt-auto`} />
+      <ThemeToggle className="mt-auto mb-2 sidebar-collapsed:grid-cols-1" />
+      <SidebarToggle className={rowClass} />
     </aside>
   );
 }

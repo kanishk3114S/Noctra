@@ -4,40 +4,129 @@
 @import "tailwindcss";
 
 :root {
+  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+  --sidebar-width: 232px;
+}
+
+/* Dark, "Deep Midnight". The landing page is one night whatever the theme, so
+   the element around its sections starts from here, and so does every sky. */
+:root,
+[data-theme="dark"],
+[data-sky],
+:where(:has(> [data-sky] ~ section)) {
   color-scheme: dark;
 
-  --background: oklch(0.17 0.02 255);
-  --background-secondary: oklch(0.145 0.018 255);
-  --surface: oklch(0.205 0.022 255);
-  --surface-raised: oklch(0.255 0.025 255);
-  --border: oklch(0.32 0.026 255);
-  --border-control: oklch(0.58 0.032 255);
+  --background: #0b1020;
+  --background-secondary: #0f162a;
+  --surface: #131b31;
+  --surface-raised: #1c2745;
+  --border: #283659;
+  --border-control: #5c719e;
+
+  --text-primary: #f4f6fb;
+  --text-secondary: #a6b3cc;
+  --text-muted: #8595b5;
 
   /* Moonlight: the main action, the current selection, and sleep itself. */
-  --moonlight: oklch(0.93 0.058 92);
-  --moonlight-hover: oklch(0.97 0.04 92);
-  --bedtime: oklch(0.74 0.105 245);
-  --waking: oklch(0.8 0.12 62);
-  --danger: oklch(0.76 0.13 24);
-  --focus: oklch(0.9 0.09 92);
+  --moonlight: #f5cf6b;
+  --moonlight-hover: #ffe08a;
+  --text-on-accent: #0d1426;
+  --secondary-bg: #1c2745;
+  --secondary-bg-hover: #253459;
+  --secondary-border: #6479a6;
+  --secondary-border-hover: #8da3cf;
+  --secondary-fg: #eef2fa;
+  --destructive-solid: #cf2c3c;
+  --destructive-solid-hover: #b92232;
+  --destructive-solid-fg: #ffffff;
+  --destructive-subtle: #34161e;
+  --destructive-subtle-border: #7f2a37;
+  --destructive-subtle-fg: #ff949b;
 
-  --text-primary: oklch(0.955 0.01 90);
-  --text-secondary: oklch(0.76 0.022 250);
-  --text-on-accent: oklch(0.21 0.025 255);
+  --danger: #ff858d;
+  --success: #4ade80;
+  --bedtime: #6eb6ff;
+  --waking: #ffaa61;
+  --focus: #f5cf6b;
 
   /* Share of target, PRD 6.5: from shadow into full light. 0 is untracked. */
-  --heat-0: oklch(0.255 0.026 255);
-  --heat-1: oklch(0.4 0.05 252);
-  --heat-2: oklch(0.53 0.05 248);
-  --heat-3: oklch(0.73 0.022 250);
-  --heat-4: oklch(0.86 0.042 88);
-  --heat-5: oklch(0.97 0.062 95);
+  --heat-0: #161f38;
+  --heat-1: #1e3a5f;
+  --heat-2: #255c99;
+  --heat-3: #4d92d6;
+  --heat-4: #e6b84c;
+  --heat-5: #ffe28a;
+  /* Text on each of them, at least 4.5:1. */
+  --heat-text-0: #8595b5;
+  --heat-text-1: #e6effa;
+  --heat-text-2: #ffffff;
+  --heat-text-3: #0a1224;
+  --heat-text-4: #0d1426;
+  --heat-text-5: #0d1426;
 
-  --scrim: oklch(0.09 0.015 255 / 0.78);
-  --elevation-dialog: 0 24px 64px oklch(0.08 0.01 255 / 0.5);
-  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+  --nav-active-bg: #243254;
+  --nav-active-fg: #ffe08a;
+  --nav-active-bar: #f5cf6b;
 
-  --sidebar-width: 232px;
+  --scrim: rgba(5, 8, 18, 0.76);
+  --elevation-dialog: 0 24px 64px rgba(2, 4, 12, 0.5);
+}
+
+/* Light, "Morning Paper". Ink takes the place of moonlight. */
+[data-theme="light"] {
+  color-scheme: light;
+
+  --background: #f4f6fb;
+  --background-secondary: #eaf0f8;
+  --surface: #ffffff;
+  --surface-raised: #eaeff7;
+  --border: #d8e0ed;
+  --border-control: #72829c;
+
+  --text-primary: #111827;
+  --text-secondary: #425066;
+  --text-muted: #5a687f;
+
+  --moonlight: #2b4494;
+  --moonlight-hover: #1f3375;
+  --text-on-accent: #ffffff;
+  --secondary-bg: #eaeff7;
+  --secondary-bg-hover: #dce4f2;
+  --secondary-border: #6c7c96;
+  --secondary-border-hover: #4e5f7c;
+  --secondary-fg: #162033;
+  --destructive-solid: #c41e32;
+  --destructive-solid-hover: #9e1627;
+  --destructive-solid-fg: #ffffff;
+  --destructive-subtle: #fdecef;
+  --destructive-subtle-border: #e3a2ad;
+  --destructive-subtle-fg: #a61729;
+
+  --danger: #b41b2d;
+  --success: #15803d;
+  --bedtime: #1d4ed8;
+  --waking: #b45309;
+  --focus: #2b4494;
+
+  --heat-0: #eef2f8;
+  --heat-1: #dbe7ff;
+  --heat-2: #9ec0f5;
+  --heat-3: #2e5eb5;
+  --heat-4: #2b4494;
+  --heat-5: #16234d;
+  --heat-text-0: #526078;
+  --heat-text-1: #1b355c;
+  --heat-text-2: #0e2042;
+  --heat-text-3: #ffffff;
+  --heat-text-4: #ffffff;
+  --heat-text-5: #ffe28a;
+
+  --nav-active-bg: #e3ebfa;
+  --nav-active-fg: #1f3375;
+  --nav-active-bar: #2b4494;
+
+  --scrim: rgba(15, 23, 42, 0.45);
+  --elevation-dialog: 0 20px 50px rgba(15, 23, 42, 0.16);
 }
 
 /* The landing page passes through one night, from dusk to morning. */
@@ -74,9 +163,9 @@
   --text-on-accent: oklch(0.96 0.015 228);
 }
 
-/* Each goal repaints the same heat scale in its own hue. Lightness stays put, so
-   text on a cell is as readable as it is for sleep. Hues keep clear of bedtime
-   blue and waking apricot. */
+/* Each goal repaints the same heat scale in its own hue. Lightness steps are the
+   same for every hue, so text on a cell stays readable. Hues keep clear of
+   bedtime blue and waking apricot. */
 [data-goal-color="moss"] {
   --goal-hue: 150;
 }
@@ -96,11 +185,24 @@
   --goal-hue: 10;
 }
 [data-goal-color] {
-  --heat-1: oklch(0.38 0.045 var(--goal-hue));
-  --heat-2: oklch(0.51 0.07 var(--goal-hue));
-  --heat-3: oklch(0.7 0.085 var(--goal-hue));
-  --heat-4: oklch(0.83 0.085 var(--goal-hue));
-  --heat-5: oklch(0.94 0.055 var(--goal-hue));
+  --heat-1: oklch(0.36 0.055 var(--goal-hue));
+  --heat-2: oklch(0.49 0.085 var(--goal-hue));
+  --heat-3: oklch(0.67 0.105 var(--goal-hue));
+  --heat-4: oklch(0.79 0.105 var(--goal-hue));
+  --heat-5: oklch(0.9 0.08 var(--goal-hue));
+}
+/* On paper the scale runs the other way: the fuller the day, the darker the ink. */
+[data-theme="light"] [data-goal-color]:not([data-sky] *) {
+  --heat-1: oklch(0.9 0.045 var(--goal-hue));
+  --heat-2: oklch(0.78 0.09 var(--goal-hue));
+  --heat-3: oklch(0.52 0.095 var(--goal-hue));
+  --heat-4: oklch(0.43 0.085 var(--goal-hue));
+  --heat-5: oklch(0.34 0.065 var(--goal-hue));
+  --heat-text-1: oklch(0.3 0.06 var(--goal-hue));
+  --heat-text-2: oklch(0.22 0.045 var(--goal-hue));
+  --heat-text-3: #ffffff;
+  --heat-text-4: #ffffff;
+  --heat-text-5: #ffffff;
 }
 
 /* Set before first paint by the inline script in the root layout. */
@@ -124,13 +226,24 @@
   --color-primary: var(--moonlight);
   --color-primary-hover: var(--moonlight-hover);
   --color-primary-foreground: var(--text-on-accent);
-  --color-secondary: var(--surface-raised);
-  --color-secondary-foreground: var(--text-primary);
+  --color-secondary: var(--secondary-bg);
+  --color-secondary-hover: var(--secondary-bg-hover);
+  --color-secondary-foreground: var(--secondary-fg);
+  --color-secondary-border: var(--secondary-border);
+  --color-secondary-border-hover: var(--secondary-border-hover);
   --color-muted: var(--surface-raised);
   --color-muted-foreground: var(--text-secondary);
   --color-accent: var(--surface-raised);
   --color-accent-foreground: var(--text-primary);
   --color-destructive: var(--danger);
+  --color-destructive-solid: var(--destructive-solid);
+  --color-destructive-solid-hover: var(--destructive-solid-hover);
+  --color-destructive-solid-foreground: var(--destructive-solid-fg);
+  --color-destructive-subtle: var(--destructive-subtle);
+  --color-destructive-subtle-border: var(--destructive-subtle-border);
+  --color-destructive-subtle-foreground: var(--destructive-subtle-fg);
+  --color-success: var(--success);
+  --color-subtle-foreground: var(--text-muted);
   --color-input: var(--border-control);
   --color-ring: var(--focus);
 
@@ -144,6 +257,16 @@
   --color-heat-3: var(--heat-3);
   --color-heat-4: var(--heat-4);
   --color-heat-5: var(--heat-5);
+  --color-heat-text-0: var(--heat-text-0);
+  --color-heat-text-1: var(--heat-text-1);
+  --color-heat-text-2: var(--heat-text-2);
+  --color-heat-text-3: var(--heat-text-3);
+  --color-heat-text-4: var(--heat-text-4);
+  --color-heat-text-5: var(--heat-text-5);
+
+  --color-nav-active: var(--nav-active-bg);
+  --color-nav-active-foreground: var(--nav-active-fg);
+  --color-nav-active-bar: var(--nav-active-bar);
 
   --font-sans: var(--font-hanken);
   --font-display: var(--font-lexend);
@@ -294,6 +417,9 @@
   }
 }
 
+/* The app's own theme decides, not the device. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 @custom-variant sidebar-collapsed (&:where([data-sidebar="collapsed"] *));
 
 @layer base {
@@ -314,6 +440,11 @@
     color: var(--text-primary);
     font-family: var(--font-hanken), system-ui, sans-serif;
     font-synthesis: none;
+  }
+
+  /* Night behind the landing sections, so no light seam shows between them. */
+  :where(:has(> [data-sky] ~ section)) {
+    background: var(--background);
   }
 
   :focus-visible {

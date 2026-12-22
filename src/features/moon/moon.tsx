@@ -72,8 +72,13 @@ export function Moon({ nights, label, hint, todayIndex, spin = false, poster, cl
         console.warn("The moon is shown as a still image.", error);
       });
 
+    // WebGL can't follow CSS variables, so a new theme has to be passed on.
+    const theme = new MutationObserver(() => sceneRef.current?.refreshColors());
+    theme.observe(document.documentElement, { attributeFilter: ["data-theme"] });
+
     return () => {
       cancelled = true;
+      theme.disconnect();
       sceneRef.current?.dispose();
       sceneRef.current = null;
     };

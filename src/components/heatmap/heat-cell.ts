@@ -10,12 +10,12 @@ export const HEAT_CELL: Record<HeatLevel, string> = {
   5: "bg-heat-5",
 };
 
-/** Text that stays readable on each of them. */
+/** Text that stays readable on each of them, in both themes and every goal colour. */
 export const HEAT_TEXT: Record<HeatLevel, string> = {
-  0: "text-muted-foreground",
-  1: "text-foreground",
-  2: "text-foreground",
-  3: "text-background",
-  4: "text-background",
-  5: "text-background",
+  0: "text-heat-text-0",
+  1: "text-heat-text-1",
+  2: "text-heat-text-2",
+  3: "text-heat-text-3",
+  4: "text-heat-text-4",
+  5: "text-heat-text-5",
 };

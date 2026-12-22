@@ -9,7 +9,7 @@ export function MobileNav() {
           <li key={href}>
             <NavLink
               href={href}
-              className="flex h-14 flex-col items-center justify-center gap-1 text-xs text-muted-foreground transition-colors -outline-offset-2 aria-[current=page]:text-primary"
+              className="relative flex h-14 flex-col items-center justify-center gap-1 text-xs text-muted-foreground transition-colors -outline-offset-2 before:absolute before:inset-x-3 before:top-0 before:h-0.5 before:bg-nav-active-bar before:opacity-0 aria-[current=page]:font-semibold aria-[current=page]:text-nav-active-foreground aria-[current=page]:before:opacity-100"
             >
               <Icon aria-hidden className="size-5" strokeWidth={1.5} />
               {label}

@@ -38,7 +38,7 @@ export function DeleteSession({ id, description, onDeleted }: { id: string; desc
       }}
     >
       <DialogTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label={`Delete the ${description}`}>
+        <Button variant="ghost" size="icon" className="hover:text-destructive" aria-label={`Delete the ${description}`}>
           <Trash2 aria-hidden strokeWidth={1.5} />
         </Button>
       </DialogTrigger>
@@ -54,7 +54,7 @@ export function DeleteSession({ id, description, onDeleted }: { id: string; desc
           <DialogClose asChild>
             <Button variant="secondary">Keep it</Button>
           </DialogClose>
-          <Button onClick={confirm} aria-disabled={isDeleting}>
+          <Button variant="destructive" onClick={confirm} aria-disabled={isDeleting}>
             {isDeleting ? "Deleting" : "Delete sleep"}
           </Button>
         </DialogFooter>

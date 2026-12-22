@@ -9,7 +9,7 @@ export function DeleteAccount({ email }: { email: string }) {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="secondary">Delete account</Button>
+        <Button variant="destructiveSubtle">Delete account</Button>
       </DialogTrigger>
       <DialogContent role="alertdialog">
         <DialogHeader>
@@ -22,6 +22,7 @@ export function DeleteAccount({ email }: { email: string }) {
           action={deleteAccount}
           submitLabel="Delete everything"
           pendingLabel="Deleting"
+          submitVariant="destructive"
           fields={[{ name: "password", label: "Your password", type: "password", autoComplete: "current-password" }]}
           cancel={
             <DialogClose asChild>
