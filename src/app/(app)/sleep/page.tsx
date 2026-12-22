@@ -1,22 +1,74 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
 
 import { PageHeader } from "@/components/layout/page-header";
-import { EmptyState } from "@/components/shared/empty-state";
-import { Panel } from "@/components/shared/panel";
+import { Panel, PanelHeader, PanelTitle } from "@/components/shared/panel";
+import { RegionError, RegionLoading } from "@/components/shared/region-state";
+import { buttonVariants } from "@/components/ui/button";
+import { getOrCreateProfile } from "@/features/profile/profile";
 import { FirstNight } from "@/features/sleep/first-night";
+import { SessionList } from "@/features/sleep/session-list";
+import { listSessions } from "@/features/sleep/sessions";
+import { SleepDialog } from "@/features/sleep/sleep-dialog";
+import { attempt } from "@/lib/attempt";
 
 export const metadata: Metadata = { title: "Sleep" };
 
-export default function SleepPage() {
+const PER_PAGE = 30;
+
+type SearchParams = PageProps<"/sleep">["searchParams"];
+
+export default function SleepPage({ searchParams }: PageProps<"/sleep">) {
   return (
     <>
-      <PageHeader title="Sleep" description="Every night and nap you record" />
-      <div className="flex flex-col gap-4">
-        <FirstNight />
-        <Panel>
-          <EmptyState title="History" description="Recorded nights are listed here, newest first. Each one counts toward the day you woke up." />
-        </Panel>
-      </div>
+      <PageHeader title="Sleep" description="Every night and nap you record">
+        <SleepDialog label="Log sleep" />
+      </PageHeader>
+      <Suspense fallback={<RegionLoading label="your sleep history" className="h-96" />}>
+        <History searchParams={searchParams} />
+      </Suspense>
     </>
+  );
+}
+
+/** The end of the last sleep on the previous page. Anything unreadable means the first page. */
+async function readCursor(searchParams: SearchParams): Promise<string | undefined> {
+  const { before } = await searchParams;
+  const time = typeof before === "string" ? Date.parse(before) : NaN;
+  return Number.isNaN(time) ? undefined : new Date(time).toISOString();
+}
+
+async function History({ searchParams }: { searchParams: SearchParams }) {
+  const before = await readCursor(searchParams);
+  const loaded = await attempt(() => Promise.all([listSessions({ before, limit: PER_PAGE }), getOrCreateProfile()]));
+  if (!loaded) return <RegionError title="Your sleep history couldn't load" />;
+
+  const [{ sessions, hasMore }, profile] = loaded;
+  if (sessions.length === 0 && !before) return <FirstNight target={profile.sleep_target_minutes} />;
+
+  const last = sessions.at(-1);
+  return (
+    <Panel aria-labelledby="history-title">
+      <PanelHeader>
+        <PanelTitle id="history-title">History</PanelTitle>
+        <p className="type-label text-muted-foreground">Newest first, by the day you woke up</p>
+      </PanelHeader>
+      {sessions.length > 0 ? <SessionList sessions={sessions} /> : <p className="type-body border-t py-4 text-muted-foreground">Nothing older than this.</p>}
+      {before || hasMore ? (
+        <nav aria-label="History pages" className="flex flex-wrap gap-3 border-t pt-5">
+          {before ? (
+            <Link href="/sleep" className={buttonVariants({ variant: "secondary" })}>
+              Back to newest
+            </Link>
+          ) : null}
+          {hasMore && last ? (
+            <Link href={{ pathname: "/sleep", query: { before: new Date(last.end_at).toISOString() } }} className={buttonVariants({ variant: "secondary" })}>
+              Older sleep
+            </Link>
+          ) : null}
+        </nav>
+      ) : null}
+    </Panel>
   );
 }

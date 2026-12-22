@@ -1,40 +1,77 @@
-/* Hallmark v2.0.0 · shape: app screen · theme: custom, NOCTRA midnight analytics (by request) · genre: atmospheric */
-/* critique: one signature (the night axis); colour is meaning: blue bedtime, amber waking, mint progress and action */
+/* Hallmark · v2.0.0 · shape: app screen, plus one landing page · theme: custom · idea: "the page is one night, and a year of nights is a moon you light" · vibe: "quiet, exact, moonlit, a little tactile" · genre: atmospheric · redesign: full · posture: committed, night grounds with moonlight as the signal */
+/* Hallmark · pre-emit critique: P5 H4 E4 S5 R4 V4 · weakest: E, seven draggable nights in one card; every handle is a real slider with keys */
+/* Known linter reports: gate 48 flags the [data-sky] blocks below, which are declared theme blocks. Gate 34 wants overflow-x: clip on html as well, but that breaks the scroll lock behind dialogs. */
 @import "tailwindcss";
 
 :root {
   color-scheme: dark;
 
-  --background: #080d18;
-  --background-secondary: #0d1524;
-  --surface: #121e30;
-  --surface-raised: #1a283d;
-  --border: #253249;
-  --border-control: #5b6d88;
+  --background: oklch(0.17 0.02 255);
+  --background-secondary: oklch(0.145 0.018 255);
+  --surface: oklch(0.205 0.022 255);
+  --surface-raised: oklch(0.255 0.025 255);
+  --border: oklch(0.32 0.026 255);
+  --border-control: oklch(0.58 0.032 255);
 
-  --accent-primary: #68e0c0;
-  --accent-primary-hover: #86e9ce;
-  --accent-secondary: #66b8f3;
-  --accent-warm: #f2bd78;
-  --danger: #f28b82;
+  /* Moonlight: the main action, the current selection, and sleep itself. */
+  --moonlight: oklch(0.93 0.058 92);
+  --moonlight-hover: oklch(0.97 0.04 92);
+  --bedtime: oklch(0.74 0.105 245);
+  --waking: oklch(0.8 0.12 62);
+  --danger: oklch(0.76 0.13 24);
+  --focus: oklch(0.9 0.09 92);
 
-  --text-primary: #f2f5fa;
-  --text-secondary: #8998ad;
-  --text-on-accent: #06231c;
+  --text-primary: oklch(0.955 0.01 90);
+  --text-secondary: oklch(0.76 0.022 250);
+  --text-on-accent: oklch(0.21 0.025 255);
 
-  /* Progress against target, PRD 6.5. Level 0 means untracked, not zero. */
-  --heat-0: #213049;
-  --heat-1: #1d4a4b;
-  --heat-2: #286b63;
-  --heat-3: #3a937f;
-  --heat-4: #51ba9f;
-  --heat-5: #7deccf;
+  /* Share of target, PRD 6.5: from shadow into full light. 0 is untracked. */
+  --heat-0: oklch(0.255 0.026 255);
+  --heat-1: oklch(0.4 0.05 252);
+  --heat-2: oklch(0.53 0.05 248);
+  --heat-3: oklch(0.73 0.022 250);
+  --heat-4: oklch(0.86 0.042 88);
+  --heat-5: oklch(0.97 0.062 95);
 
-  --scrim: rgb(4 7 14 / 0.72);
-  --elevation-dialog: 0 24px 64px rgb(0 0 0 / 0.45);
+  --scrim: oklch(0.09 0.015 255 / 0.78);
+  --elevation-dialog: 0 24px 64px oklch(0.08 0.01 255 / 0.5);
   --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
 
-  --sidebar-width: 240px;
+  --sidebar-width: 232px;
+}
+
+/* The landing page passes through one night, from dusk to morning. */
+[data-sky="dusk"] {
+  --background: oklch(0.295 0.045 250);
+  --surface: oklch(0.33 0.045 250);
+  --border: oklch(0.43 0.042 250);
+  --border-control: oklch(0.67 0.04 250);
+  --heat-0: oklch(0.35 0.044 250);
+  --text-secondary: oklch(0.84 0.022 245);
+}
+[data-sky="evening"] {
+  --background: oklch(0.225 0.034 253);
+  --surface: oklch(0.255 0.034 253);
+}
+[data-sky="midnight"] {
+  --background: oklch(0.14 0.016 255);
+}
+[data-sky="blue-hour"] {
+  --background: oklch(0.375 0.062 245);
+  --border: oklch(0.52 0.06 245);
+  --text-secondary: oklch(0.88 0.025 240);
+}
+[data-sky="morning"] {
+  color-scheme: light;
+  --background: oklch(0.91 0.032 228);
+  --border: oklch(0.77 0.04 232);
+  --border-control: oklch(0.5 0.05 245);
+  --moonlight: oklch(0.25 0.04 250);
+  --moonlight-hover: oklch(0.34 0.05 250);
+  --focus: oklch(0.4 0.1 250);
+  --text-primary: oklch(0.22 0.035 250);
+  --text-secondary: oklch(0.41 0.04 250);
+  --text-on-accent: oklch(0.96 0.015 228);
 }
 
 /* Set before first paint by the inline script in the root layout. */
@@ -55,8 +92,8 @@
   --color-card-foreground: var(--text-primary);
   --color-popover: var(--surface);
   --color-popover-foreground: var(--text-primary);
-  --color-primary: var(--accent-primary);
-  --color-primary-hover: var(--accent-primary-hover);
+  --color-primary: var(--moonlight);
+  --color-primary-hover: var(--moonlight-hover);
   --color-primary-foreground: var(--text-on-accent);
   --color-secondary: var(--surface-raised);
   --color-secondary-foreground: var(--text-primary);
@@ -66,10 +103,10 @@
   --color-accent-foreground: var(--text-primary);
   --color-destructive: var(--danger);
   --color-input: var(--border-control);
-  --color-ring: var(--accent-secondary);
+  --color-ring: var(--focus);
 
-  --color-bedtime: var(--accent-secondary);
-  --color-waking: var(--accent-warm);
+  --color-bedtime: var(--bedtime);
+  --color-waking: var(--waking);
   --color-scrim: var(--scrim);
 
   --color-heat-0: var(--heat-0);
@@ -79,39 +116,91 @@
   --color-heat-4: var(--heat-4);
   --color-heat-5: var(--heat-5);
 
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-hanken);
+  --font-display: var(--font-lexend);
 
   /* Where the year calendar and its legend fit side by side. */
   --breakpoint-wide: 87.5rem;
 
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
+  --radius-sm: 2px;
+  --radius-md: 4px;
 
   --shadow-dialog: var(--elevation-dialog);
   --ease-out: var(--ease-standard);
+
+  --animate-dialog-in: dialog-in 220ms var(--ease-standard);
+  --animate-fade-in: fade-in 160ms var(--ease-standard);
+  --animate-sheet-in: sheet-in 420ms var(--ease-standard);
+  --animate-flow: flow 700ms linear infinite;
+
+  @keyframes dialog-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes sheet-in {
+    from {
+      transform: translate(12px, -10px) rotate(2deg);
+    }
+  }
+  @keyframes flow {
+    to {
+      stroke-dashoffset: -14;
+    }
+  }
 }
 
 /* Type scale: one role per class, so sizes are never picked ad hoc. */
+@utility type-display {
+  font-family: var(--font-lexend), system-ui, sans-serif;
+  font-size: clamp(2.625rem, 1.4rem + 4.6vw, 5.5rem);
+  line-height: 1.04;
+  font-weight: 300;
+  letter-spacing: -0.035em;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+
+@utility type-section {
+  font-family: var(--font-lexend), system-ui, sans-serif;
+  font-size: clamp(2rem, 1.3rem + 2.5vw, 3.5rem);
+  line-height: 1.1;
+  font-weight: 300;
+  letter-spacing: -0.03em;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+
 @utility type-title {
-  font-size: 1.75rem;
+  font-family: var(--font-lexend), system-ui, sans-serif;
+  font-size: 1.875rem;
   line-height: 2.25rem;
-  font-weight: 500;
-  letter-spacing: -0.01em;
+  font-weight: 300;
+  letter-spacing: -0.025em;
   text-wrap: balance;
 }
 
 @utility type-heading {
-  font-size: 1rem;
+  font-size: 1.0625rem;
   line-height: 1.5rem;
-  font-weight: 500;
+  font-weight: 600;
+}
+
+@utility type-lead {
+  font-size: 1.125rem;
+  line-height: 1.75rem;
+  text-wrap: pretty;
 }
 
 @utility type-body {
-  font-size: 0.875rem;
-  line-height: 1.375rem;
+  font-size: 0.9375rem;
+  line-height: 1.4375rem;
 }
 
 @utility type-label {
@@ -120,18 +209,23 @@
 }
 
 @utility type-metric {
-  font-family: var(--font-geist-mono);
-  font-size: 1.75rem;
-  line-height: 2rem;
-  font-weight: 500;
+  font-family: var(--font-lexend), system-ui, sans-serif;
+  font-size: 2rem;
+  line-height: 2.25rem;
+  font-weight: 300;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
 
 @utility type-data {
-  font-family: var(--font-geist-mono);
-  font-size: 0.75rem;
-  line-height: 1rem;
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
   font-variant-numeric: tabular-nums;
+}
+
+/* Hatching always means the same thing: nothing recorded here. */
+@utility hatched {
+  background-image: repeating-linear-gradient(135deg, var(--border) 0 1px, transparent 1px 7px);
 }
 
 @custom-variant sidebar-collapsed (&:where([data-sidebar="collapsed"] *));
@@ -143,8 +237,8 @@
   }
 
   ::selection {
-    background: var(--accent-secondary);
-    color: var(--background);
+    background: var(--moonlight);
+    color: var(--text-on-accent);
   }
 
   /* Only on body: also setting it on html stops dialogs from locking scroll. */
@@ -152,11 +246,12 @@
     overflow-x: clip;
     background: var(--background);
     color: var(--text-primary);
-    font-family: var(--font-geist-sans), system-ui, sans-serif;
+    font-family: var(--font-hanken), system-ui, sans-serif;
+    font-synthesis: none;
   }
 
   :focus-visible {
-    outline: 2px solid var(--accent-secondary);
+    outline: 2px solid var(--focus);
     outline-offset: 2px;
   }
 
@@ -165,25 +260,10 @@
   }
 }
 
-@keyframes dialog-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
   }
-}
-
-@keyframes fade-in {
-  from {
-    opacity: 0;
-  }
-}
-
-@utility animate-dialog-in {
-  animation: dialog-in 220ms var(--ease-standard);
-}
-
-@utility animate-fade-in {
-  animation: fade-in 160ms var(--ease-standard);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -191,6 +271,7 @@
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 }

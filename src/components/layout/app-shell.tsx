@@ -1,4 +1,4 @@
-import { LogoMark } from "./logo";
+import { LogoMark, Wordmark } from "./logo";
 import { MobileNav } from "./mobile-nav";
 import { Sidebar } from "./sidebar";
 
@@ -13,11 +13,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </a>
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex h-14 items-center gap-2.5 border-b px-4 md:hidden">
+        <div className="flex h-14 items-center gap-2.5 border-b bg-background-secondary px-4 md:hidden">
           <LogoMark className="size-5" />
-          <span className="font-medium">NOCTRA</span>
+          <Wordmark />
         </div>
-        <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1280px] flex-1 px-4 pt-6 pb-24 outline-none sm:px-6 md:pb-12 lg:px-8 lg:pt-8">
+        <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1280px] flex-1 px-4 pt-6 pb-28 outline-none sm:px-6 md:pb-12 lg:px-8 lg:pt-8">
           {children}
         </main>
       </div>

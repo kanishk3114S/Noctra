@@ -1,12 +1,12 @@
 import Link from "next/link";
 
-import { LogoMark } from "./logo";
+import { LogoMark, Wordmark } from "./logo";
 import { NavLink } from "./nav-link";
 import { NAVIGATION_ITEMS } from "./navigation";
 import { SidebarToggle } from "./sidebar-toggle";
 
 const rowClass =
-  "type-body flex h-9 w-full items-center gap-2.5 rounded-md px-3 text-muted-foreground transition-colors hover:bg-surface hover:text-foreground";
+  "type-body flex h-10 w-full items-center gap-2.5 rounded-md px-3 text-muted-foreground transition-colors hover:bg-surface hover:text-foreground";
 
 export function Sidebar() {
   return (
@@ -16,14 +16,14 @@ export function Sidebar() {
     >
       <Link href="/dashboard" aria-label="NOCTRA, go to Overview" className="flex h-9 items-center gap-2.5 rounded-md px-3">
         <LogoMark className="size-5 shrink-0" />
-        <span className="font-medium sidebar-collapsed:hidden">NOCTRA</span>
+        <Wordmark className="sidebar-collapsed:hidden" />
       </Link>
 
       <nav aria-label="Main" className="mt-6">
         <ul className="flex flex-col gap-1">
           {NAVIGATION_ITEMS.map(({ label, href, icon: Icon }) => (
             <li key={href}>
-              <NavLink href={href} title={label} className={`${rowClass} aria-[current=page]:bg-surface-raised aria-[current=page]:text-foreground`}>
+              <NavLink href={href} title={label} className={`${rowClass} aria-[current=page]:bg-surface-raised aria-[current=page]:text-primary`}>
                 <Icon aria-hidden className="size-4.5 shrink-0" strokeWidth={1.5} />
                 <span className="sidebar-collapsed:sr-only">{label}</span>
               </NavLink>

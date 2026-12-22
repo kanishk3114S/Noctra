@@ -1,15 +1,7 @@
-export const MINUTES_PER_HOUR = 60;
-const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR;
+import { MINUTES_PER_DAY, MINUTES_PER_HOUR } from "@/lib/dates/minutes";
 
 /** Used until a profile stores the user's own target. */
 export const DEFAULT_SLEEP_TARGET_MINUTES = 8 * MINUTES_PER_HOUR;
-
-/** Parses an HH:MM value from a time input into minutes after midnight. */
-export function parseTimeOfDay(value: string): number | null {
-  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(value);
-  if (!match) return null;
-  return Number(match[1]) * MINUTES_PER_HOUR + Number(match[2]);
-}
 
 /**
  * Minutes from bedtime to the next occurrence of the waking time. Clock times
@@ -26,6 +18,14 @@ export function formatDuration(minutes: number): string {
   const rest = minutes % MINUTES_PER_HOUR;
   if (hours === 0) return `${rest}m`;
   return rest === 0 ? `${hours}h` : `${hours}h ${rest}m`;
+}
+
+/** "30m under the 8h target", or "Exactly the 8h target". */
+export function describeAgainstTarget(minutes: number, targetMinutes: number): string {
+  const difference = minutes - targetMinutes;
+  const target = formatDuration(targetMinutes);
+  if (difference === 0) return `Exactly the ${target} target`;
+  return `${formatDuration(Math.abs(difference))} ${difference > 0 ? "over" : "under"} the ${target} target`;
 }
 
 /** The night axis runs from 6 PM to noon the next day. */

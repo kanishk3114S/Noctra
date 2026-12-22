@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { formatDuration, minutesBetween, parseTimeOfDay, toAxisSpan } from "@/features/sleep/night";
+import { formatDuration, minutesBetween, toAxisSpan } from "@/features/sleep/night";
+import { parseTimeOfDay } from "@/lib/dates/minutes";
 
 describe("parseTimeOfDay", () => {
   it("reads valid times and rejects the rest", () => {

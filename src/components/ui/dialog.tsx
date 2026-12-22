@@ -16,7 +16,7 @@ export function DialogContent({ className, children, ...props }: React.Component
       <DialogPrimitive.Overlay className="fixed inset-0 z-30 grid animate-fade-in items-end overflow-y-auto bg-scrim sm:place-items-center sm:p-6">
         <DialogPrimitive.Content
           className={cn(
-            "relative w-full animate-dialog-in rounded-t-xl border bg-surface p-4 pb-8 shadow-dialog outline-none sm:max-w-lg sm:rounded-xl sm:p-6",
+            "relative w-full animate-dialog-in border bg-surface p-4 pb-8 shadow-dialog outline-none sm:max-w-lg sm:p-6",
             className,
           )}
           {...props}

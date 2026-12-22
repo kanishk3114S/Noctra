@@ -1,16 +1,19 @@
 import { describe, expect, it } from "vitest";
 
-import { parsePublicEnv } from "@/lib/env";
+import { hasAuthEnv, parseAuthEnv } from "@/lib/env";
 
-describe("parsePublicEnv", () => {
+const valid = { NEON_AUTH_BASE_URL: "https://ep-test.neonauth.example/neondb/auth", NEON_AUTH_COOKIE_SECRET: "x".repeat(32) };
+
+describe("parseAuthEnv", () => {
   it("accepts a complete configuration", () => {
-    const env = { NEXT_PUBLIC_SUPABASE_URL: "https://example.supabase.co", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "test-key" };
-    expect(parsePublicEnv(env)).toEqual(env);
+    expect(parseAuthEnv(valid)).toEqual(valid);
+    expect(hasAuthEnv(valid)).toBe(true);
   });
 
   it("names what is wrong without printing the value", () => {
-    const env = { NEXT_PUBLIC_SUPABASE_URL: "not-a-url-secret" };
-    expect(() => parsePublicEnv(env)).toThrow(/NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY/);
-    expect(() => parsePublicEnv(env)).not.toThrow(/not-a-url-secret/);
+    const env = { NEON_AUTH_BASE_URL: "not-a-url", NEON_AUTH_COOKIE_SECRET: "too-short-secret" };
+    expect(() => parseAuthEnv(env)).toThrow(/NEON_AUTH_BASE_URL, NEON_AUTH_COOKIE_SECRET/);
+    expect(() => parseAuthEnv(env)).not.toThrow(/not-a-url|too-short-secret/);
+    expect(hasAuthEnv(env)).toBe(false);
   });
 });

@@ -1,6 +1,6 @@
 # NOCTRA
 
-A premium sleep and personal goal tracker. Next.js App Router, strict TypeScript, Tailwind CSS v4, Supabase.
+A premium sleep and personal goal tracker. Next.js App Router, strict TypeScript, Tailwind CSS v4, Neon (Postgres, Managed Better Auth, Data API), Drizzle.
 
 @AGENTS.md
 
@@ -8,11 +8,12 @@ A premium sleep and personal goal tracker. Next.js App Router, strict TypeScript
 
 ## Current phase
 
-Phase 0 is done: app shell, design system, Supabase clients, empty dashboard. Not built yet: authentication, database migrations and RLS, sleep CRUD, the heatmap engine, goals, analytics, the landing page. Work on them only when asked, one vertical slice at a time.
+Done: landing page, design system, app shell, empty app screens, authentication, database schema with migrations and RLS, sleep logging (add, edit, delete, history, dashboard), the heatmap engine (year, month, week, day dialog). Not built yet: goals (next), analytics. Work on them only when asked, one vertical slice at a time.
 
-- `/` redirects to `/dashboard` until the landing page exists.
-- App routes are **not protected yet**. They hold no user data. Protect them in the authentication phase, before any real data is shown.
-- Session refresh (`src/proxy.ts`) arrives with authentication. `src/lib/supabase/server.ts` depends on it.
+- `/` is the public landing page. It is static; only the moon, the example week and the goal demo run in the browser.
+- Example data (`example-year.ts`, `example-week.ts`, the goal demo) is always labelled as an example on screen. Insights and Goals swap it for real data once that exists.
+- `src/proxy.ts` protects every route that is not in its public list. Call `requireUser()` as well wherever user data is read or written.
+- Without the Neon values in `.env.local`, app routes redirect to `/login`, which says sign-in is not set up.
 
 ## Commands
 
@@ -20,7 +21,10 @@ Phase 0 is done: app shell, design system, Supabase clients, empty dashboard. No
 npm run dev          # http://localhost:3000
 npm run lint
 npm run typecheck
-npm test             # Vitest unit tests
+npm test             # Unit tests, plus migrations and RLS on local Postgres (simulated Neon roles)
+npm run test:neon    # The same guarantees against a real Neon branch; needs .env.local
+npm run db:generate  # Write a migration after changing src/db/schema.ts
+npm run db:migrate   # Apply migrations to the branch in DATABASE_URL_UNPOOLED
 npm run build
 ```
 
@@ -59,18 +63,19 @@ Hallmark and Unslop overlap: never let both rewrite one screen in the same pass.
 
 These are developer tools. None of them ship in the app bundle.
 
-## Design: Midnight Analytics Studio
+## Design: Fill the Moon
 
-Calm, exact, tactile. Tokens live in `src/app/globals.css`; never hardcode a colour, font or shadow in a component.
+One night lights one tile. A year is a moon of tiles; laid flat, it is the heatmap. Tokens live in `src/app/globals.css`; never hardcode a colour, font or shadow in a component.
 
-- **Colour has a job.** Blue (`bedtime`) is falling asleep. Amber (`waking`) is waking up. Mint (`primary`) is the main action, the current selection, and progress against a target. Everything else is neutral.
-- **Signature:** the night axis (`features/sleep/night-axis.tsx`), one night from 6 PM to noon. Reuse it wherever a single night is shown.
-- Geist Sans for text. Geist Mono for durations, times and metrics, always with tabular figures.
-- Use the `type-*` utilities for text sizes. Weights 400 and 500.
-- Depth comes from surface steps and hairlines. No glows, glass, hue gradients or nested cards.
+- **Colour has a job.** Moonlight (`primary`) is sleep, the main action and the current selection. Blue (`bedtime`) is falling asleep. Apricot (`waking`) is waking up, and today. `heat-0` to `heat-5` is share of target. Everything else is neutral.
+- **Not recorded is hollow or `hatched`.** Never use hatching as decoration.
+- **Signatures:** the moon (`features/moon`) for a year, the night axis (`features/sleep/night-axis.tsx`) for one night, 6 PM to noon. Reuse them; don't draw new ones.
+- `data-sky` repaints a section. That element must also set `bg-background text-foreground`.
+- Lexend (`font-display`) for headings and large figures, Hanken Grotesk for the rest, tabular figures for times. Use the `type-*` utilities for sizes.
+- Panels are square with corner brackets. Depth comes from surface steps and hairlines. No glows, glass or hue gradients.
 - No uppercase tracked labels, no emoji icons. Lucide icons only, 1.5 stroke.
-- Motion shows a state change. Animate only opacity and transform, and respect `prefers-reduced-motion`.
-- `Panel` is the one card, `StatStrip` the one stat row, `EmptyState` the one empty state.
+- Motion shows a state change. Animate only opacity and transform, and respect `prefers-reduced-motion`. Anything that keeps moving needs a pause button.
+- `Panel` is the one card, `StatStrip` the one stat row, `EmptyState` the one empty state, `heatLevel` the one intensity rule, `Heatmap` the one calendar people use (sleep and goals). `YearCalendar` is only its still drawing for the landing page.
 
 ## Engineering rules
 
@@ -89,7 +94,11 @@ Calm, exact, tactile. Tokens live in `src/app/globals.css`; never hardcode a col
 - A night belongs to the **local date the user woke up**.
 - Missing is not zero. An unlogged day and a recorded zero must look different and count differently.
 - Store real timestamps plus the IANA timezone. Never compute a saved duration from clock times; `minutesBetween` is for the preview only.
-- The server does not know the user's local date. Use `useLocalToday` until profiles store a timezone.
+- The server does not know the user's local date. Use `useLocalToday` in the browser. `profiles.timezone` is null until the first saved sleep.
+- `resolveSession` is the one rule for turning typed times into timestamps; the form and the API both call it. `src/lib/dates/time-zone.ts` does the timezone maths.
+- Changes go through Route Handlers wrapped in `respondToChange` (origin, session, error handling). Pages read through `src/features/sleep/sessions.ts`, wrapped in `attempt` so one failed region never breaks the page. The browser reads only what a page can't know up front (an older year, one day) with `useJson`.
+- User data goes through `getDataApi()`, which sends the user's JWT so RLS applies. `DATABASE_URL*` is the owner role, bypasses RLS, and is for migrations only: never import it into `src/`.
+- Refresh the Data API schema cache in the Neon Console after a migration.
 - Every user-owned table has Row Level Security for select, insert, update and delete. Never trust a user ID sent by the browser. Validate every API input with Zod.
 
 ## Secrets

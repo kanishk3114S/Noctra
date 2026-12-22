@@ -1,3 +1,5 @@
+import { cn } from "@/lib/utils";
+
 type EmptyStateProps = {
   title: string;
   description: string;
@@ -9,9 +11,9 @@ type EmptyStateProps = {
 export function EmptyState({ title, description, headingLevel: Heading = "h2", children }: EmptyStateProps) {
   return (
     <div className="max-w-md">
-      <Heading className="type-heading">{title}</Heading>
-      <p className="type-body mt-1 text-pretty text-muted-foreground">{description}</p>
-      {children ? <div className="mt-4">{children}</div> : null}
+      <Heading className={cn(Heading === "h1" ? "type-title" : "type-heading")}>{title}</Heading>
+      <p className="type-body mt-1.5 text-pretty text-muted-foreground">{description}</p>
+      {children ? <div className="mt-5">{children}</div> : null}
     </div>
   );
 }

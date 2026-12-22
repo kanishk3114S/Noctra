@@ -1,12 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Hanken_Grotesk, Lexend } from "next/font/google";
 
 import { SIDEBAR_INIT_SCRIPT } from "@/components/layout/sidebar-state";
 
 import "./globals.css";
 
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
-const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
+const lexend = Lexend({ variable: "--font-lexend", subsets: ["latin"] });
+const hanken = Hanken_Grotesk({ variable: "--font-hanken", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: { default: "NOCTRA", template: "%s | NOCTRA" },
@@ -15,13 +15,13 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   colorScheme: "dark",
-  themeColor: "#080d18",
+  themeColor: "#0c1119",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     // The script below sets data-sidebar before React hydrates this element.
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} antialiased`} suppressHydrationWarning>
+    <html lang="en" className={`${lexend.variable} ${hanken.variable} antialiased`} suppressHydrationWarning>
       <body>
         <script dangerouslySetInnerHTML={{ __html: SIDEBAR_INIT_SCRIPT }} />
         {children}

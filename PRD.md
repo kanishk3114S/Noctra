@@ -1,11 +1,11 @@
 # NOCTRA — Product Requirements Document
 
-**Version:** 1.1  
+**Version:** 1.5  
 **Date:** December 22, 2026  
 **Status:** Ready for implementation  
 **Product:** Full-stack sleep and personal goal tracking platform  
 **Primary coding agent:** Claude Code  
-**Design reference:** https://github.com/pudeesht/trackmylife  
+**Functional reference (features and architecture only, never the interface):** https://github.com/pudeesht/trackmylife  
 **Development tooling:** Hairline, Unslop, Hallmark, 21st.dev MCP
 
 ---
@@ -350,7 +350,9 @@ Sleep: 8h 10m
 Target: 8h  
 Target achieved: Yes.
 
-Tooltips must support keyboard access and mobile interactions.
+Tooltips must support keyboard access and mobile interactions. On touch screens a tap opens the day, which shows the same facts.
+
+Dates after today are drawn but can't be picked, because sleep can't be logged ahead.
 
 ---
 
@@ -505,7 +507,7 @@ All metric definitions must be documented.
 
 ## 10. Authentication
 
-Use Supabase Auth.
+Use Neon Managed Better Auth through the official `@neon/auth` Next.js SDK. Do not run a separate Better Auth server, and do not use the deprecated `@neondatabase/auth` package.
 
 Requirements:
 - Email/password registration.
@@ -514,6 +516,9 @@ Requirements:
 - Password recovery.
 - Persistent sessions.
 - Protected routes.
+- Server-side session validation.
+
+Sign-in, sign-up and password forms call the SDK from Server Actions. The session lives in HTTP-only cookies and never reaches browser JavaScript.
 
 Google OAuth can be introduced later.
 
@@ -521,9 +526,9 @@ Google OAuth can be introduced later.
 
 Store:
 
-- UUID.
+- UUID (the Managed Better Auth user ID).
 - Display name.
-- Email.
+- Email (kept by Managed Better Auth, not copied into `profiles`).
 - IANA timezone.
 - Daily sleep target.
 - Preferred theme.
@@ -531,7 +536,9 @@ Store:
 
 ## 12. Database Architecture
 
-Use PostgreSQL.
+Use Neon PostgreSQL. The schema is defined with Drizzle ORM in `src/db/schema.ts`, and every change ships as a version-controlled migration in `drizzle/`.
+
+`profiles.id` is the authenticated user ID. Every other user-owned table references `profiles` with `ON DELETE CASCADE`, so deleting a profile removes all of that person's data. `profiles.timezone` stays empty until the user's timezone is known; it is never guessed. The first saved sleep sets it.
 
 ### Table 1: profiles
 
@@ -566,7 +573,7 @@ Indexes:
 - `(user_id, sleep_date)`
 - `(user_id, start_at)`
 
-Enforce overlapping-session protection at database level where possible.
+Overlapping sessions for one user are rejected by a PostgreSQL exclusion constraint (`btree_gist`). A check constraint keeps `sleep_date` equal to the local date of `end_at` in the stored timezone.
 
 ### Table 3: goals
 
@@ -607,7 +614,9 @@ Use a composite ownership-safe foreign key between goals and goal entries.
 
 ## 13. Security
 
-Enable Row Level Security on every user-owned table.
+Enable Row Level Security on every user-owned table. RLS must never be disabled to work around an error.
+
+The app reads and writes user data through the Neon Data API with the signed-in user's JWT. The Data API verifies the token, switches to the PostgreSQL role in its `role` claim (`authenticated`), and exposes its `sub` claim as `auth.user_id()`. Policies compare that value with the row owner. The `anonymous` role has no access to user tables.
 
 Requirements:
 
@@ -616,7 +625,8 @@ Requirements:
 - UPDATE must enforce ownership.
 - DELETE must enforce ownership.
 - Never trust a browser-supplied user ID.
-- Never expose Supabase service-role credentials.
+- Never expose the database connection strings or the auth cookie secret to the browser.
+- Never use the database owner connection to serve user requests. It bypasses RLS and exists only for migrations.
 - All mutations must verify authenticated ownership.
 - Account deletion must remove associated data.
 
@@ -650,12 +660,11 @@ Timezone handling must use actual timestamps, local reporting dates and stored t
 | Technology | Usage |
 |---|---|
 | Next.js Route Handlers | REST APIs |
-| Supabase Auth | Authentication |
-| Supabase PostgreSQL | Database |
-| Supabase JS | Database access |
-| @supabase/ssr | Cookie-based authentication |
+| Neon PostgreSQL | Database |
+| Neon Managed Better Auth (`@neon/auth`) | Authentication and cookie sessions |
+| Neon Data API (`@neon/postgrest-js`) | Database access with the user's JWT |
 | PostgreSQL RLS | Authorization |
-| SQL migrations | Schema management |
+| Drizzle ORM and drizzle-kit | Typed schema and SQL migrations |
 
 **Architecture decision:** Use one Next.js application rather than introducing a separate Express backend in v1.
 
@@ -670,7 +679,7 @@ Timezone handling must use actual timestamps, local reporting dates and stored t
 ## 17. Deployment
 
 - Vercel.
-- Supabase.
+- Neon.
 - GitHub Actions.
 - Sentry (optional).
 
@@ -680,32 +689,30 @@ Timezone handling must use actual timestamps, local reporting dates and stored t
 
 ## 18. Design Direction
 
-Product identity: **Midnight Analytics Studio**
+Product identity: **Fill the Moon**
+
+One night lights one tile. A year of nights is a moon of 365 tiles, and the same tiles laid flat are the heatmap. The landing page runs through a single night, from dusk to morning.
 
 NOCTRA must not look like a generic AI-generated dashboard.
 
 The visual experience should feel sophisticated, calm, tactile and data-driven.
 
-### 18.1 Initial Palette
+### 18.1 Palette
 
-| Token | Color |
-|---|---|
-| Background | `#080D18` |
-| Secondary background | `#0D1524` |
-| Surface | `#121E30` |
-| Border | `#253249` |
-| Primary accent | `#68E0C0` |
-| Secondary accent | `#66B8F3` |
-| Warm accent | `#F2BD78` |
-| Primary text | `#F2F5FA` |
-| Secondary text | `#8998AD` |
+| Role | Colour | Meaning |
+|---|---|---|
+| Moonlight | Warm ivory | Sleep, the main action, the current selection |
+| Bedtime | Blue | Falling asleep |
+| Waking | Apricot | Waking up, and today |
+| Heat scale | Shadow to full moonlight, five steps | Share of target |
+| Hatching or a hollow tile | No fill | Not recorded |
 
-These are initial tokens. The design process may refine them.
+Exact values live in `src/app/globals.css`. Each `data-sky` value (dusk, evening, midnight, blue-hour, morning) repaints the neutrals for one section.
 
 ### 18.2 Typography
 
-- Geist Sans for general typography.
-- Geist Mono for timestamps, numbers and analytical data.
+- Lexend, light, for headings and large figures.
+- Hanken Grotesk for everything else, with tabular figures for times and durations.
 
 ### 18.3 Animation
 
@@ -1284,21 +1291,28 @@ noctra/
 │   │   ├── goals/
 │   │   └── analytics/
 │   │
+│   ├── db/
+│   │   ├── schema.ts
+│   │   └── types.ts
+│   │
 │   ├── lib/
-│   │   ├── supabase/
+│   │   ├── auth/
+│   │   ├── data-api/
 │   │   ├── dates/
 │   │   ├── validation/
 │   │   └── utils/
 │   │
 │   └── types/
 │
-├── supabase/
-│   ├── migrations/
-│   └── seed.sql
+├── drizzle/
+│   └── (SQL migrations)
+│
+├── drizzle.config.ts
 │
 ├── tests/
 │   ├── unit/
-│   ├── integration/
+│   ├── integration/   (local Postgres, simulated Neon roles)
+│   ├── neon/          (real Neon project)
 │   └── e2e/
 │
 ├── public/
@@ -1324,6 +1338,11 @@ The Skills CLI may use `.agents/skills/` as its canonical project directory and 
 | PATCH | `/api/sleep-sessions/[id]` | Update session |
 | DELETE | `/api/sleep-sessions/[id]` | Delete session |
 | GET | `/api/analytics/sleep` | Calculate statistics |
+| GET | `/api/sleep-days?year=2025` | Total sleep per date for one year |
+
+`GET /api/sleep-sessions` takes `?date=YYYY-MM-DD` and returns that day's sleep for the heatmap. The Sleep page reads its history on the server. `/api/analytics/sleep` is not built yet; statistics are calculated on the server while the page loads.
+
+A client sends the waking date, both clock times and the timezone. The server works out the timestamps and rejects times that are in the future, skipped by a clock change, longer than 24 hours or overlapping another entry. Changes are accepted only from NOCTRA's own origin.
 
 ## 25. Goal APIs
 
@@ -1527,7 +1546,7 @@ Never claim an implementation is complete when its critical functionality is sti
 - Tailwind.
 - Application shell.
 - Design tokens.
-- Supabase.
+- Neon.
 - Authentication.
 - Database migrations.
 - RLS.
@@ -1582,7 +1601,8 @@ Never claim an implementation is complete when its critical functionality is sti
 ### Phase 7: Deployment
 
 - Vercel.
-- Supabase production environment.
+- Neon production branch.
+- Neon Auth trusted domains and email provider.
 - Environment variables.
 - Authentication redirects.
 - Database migrations.
