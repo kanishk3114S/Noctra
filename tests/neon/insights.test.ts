@@ -11,6 +11,8 @@ import { data, removeUsers, signUp, type User } from "./users";
 
 const current = vi.hoisted(() => ({ user: null as { id: string; email: string; jwt: string } | null }));
 
+// Each user has their own session cookie, so a remembered token can never cross over unnoticed.
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => current.user && { value: current.user.id } }) }));
 vi.mock("@/lib/auth/server", () => ({
   isAuthConfigured: () => true,
   getAuth: () => ({ token: async () => ({ data: { token: current.user?.jwt } }) }),
@@ -59,7 +61,8 @@ it("reads and downloads every page", async () => {
   expect(response.headers.get("content-disposition")).toContain("noctra-sleep.csv");
   expect((await response.text()).trimEnd().split("\r\n")).toHaveLength(1006);
   expect(await (await download("goals")).text()).toContain("2023-02-01,'=Read,1,1,done (1) or not (0),Yes,");
-});
+  // Over a thousand rows cross the ocean twice here, which can take most of a minute.
+}, 90_000);
 
 it("refuses bad ranges, unknown files and signed-out visitors", async () => {
   for (const [from, to] of [["2023-02-01", "2023-01-01"], ["2020-01-01", "2023-01-01"], ["x", "2023-01-01"]]) expect((await read(from, to)).status).toBe(400);

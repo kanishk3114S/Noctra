@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Panel, PanelHeader, PanelTitle } from "@/components/shared/panel";
 import { toGoalColor } from "@/features/goals/goal";
 import { GoalIcon } from "@/features/goals/goal-icon";
+import { GoalLink } from "@/features/goals/goal-link";
 
 import type { GoalInsight } from "./goal-insights";
 
@@ -41,9 +42,9 @@ function GoalRow({ goal, total, bySleep }: GoalInsight) {
       <div className="flex items-center gap-3">
         <GoalIcon goal={goal} />
         <h3 className="type-body min-w-0 font-semibold wrap-anywhere">
-          <Link href={`/goals/${goal.id}`} className="underline decoration-transparent underline-offset-4 transition-colors hover:decoration-foreground">
+          <GoalLink id={goal.id} className="underline decoration-transparent underline-offset-4 transition-colors hover:decoration-foreground">
             {goal.name}
-          </Link>
+          </GoalLink>
         </h3>
       </div>
       <div data-goal-color={toGoalColor(goal.color)}>
@@ -57,7 +58,7 @@ function GoalRow({ goal, total, bySleep }: GoalInsight) {
           )}
         </p>
         <div aria-hidden className={total.recorded === 0 ? "hatched mt-1.5 h-2 border" : "mt-1.5 h-2 bg-heat-0"}>
-          <div className="h-full bg-heat-4" style={{ width: `${total.percent}%` }} />
+          <div className="h-full origin-left animate-grow-across bg-heat-4" style={{ width: `${total.percent}%` }} />
         </div>
       </div>
       <p className="type-label text-pretty text-muted-foreground tabular-nums">

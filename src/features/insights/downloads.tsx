@@ -34,7 +34,7 @@ export function Downloads() {
   const [problem, setProblem] = useState<string | null>(null);
   const [isSaving, startSaving] = useTransition();
   return (
-    <Panel aria-labelledby="download-title" className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
+    <Panel aria-labelledby="download-title" className="flex animate-rise flex-wrap items-center justify-between gap-x-8 gap-y-4">
       <div className="max-w-md">
         <PanelTitle id="download-title">Take it with you</PanelTitle>
         <p className="type-body mt-1 text-pretty text-muted-foreground">Everything you ever recorded, notes included, as CSV files for Excel, Sheets or Numbers.</p>

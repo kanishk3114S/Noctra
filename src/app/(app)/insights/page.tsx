@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cacheLife } from "next/cache";
 import { Suspense } from "react";
 
 import { PageHeader } from "@/components/layout/page-header";
@@ -31,6 +32,8 @@ export default function InsightsPage() {
 }
 
 async function load() {
+  "use cache: private";
+  cacheLife("personal");
   await requireUser();
   // Yesterday in UTC is never later than the user's own date, so this always
   // covers their last year and every preset range.
@@ -48,7 +51,7 @@ async function Insights() {
   const target = profile.sleep_target_minutes;
   if (!hasSleep && data.goalDays.length === 0) {
     return (
-      <div className="flex flex-col gap-8">
+      <div className="stagger flex flex-col gap-8">
         <Panel>
           <EmptyState title="Your charts start with one night" description="Log your sleep and this page fills with your own averages, bedtimes and streaks. Until then, play with the example week below.">
             <SleepDialog label="Log sleep" timezone={profile.timezone} />

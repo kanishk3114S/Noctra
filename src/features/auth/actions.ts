@@ -6,7 +6,7 @@ import { z } from "zod";
 
 import { getAuth, isAuthConfigured } from "@/lib/auth/server";
 import { requireUser } from "@/lib/auth/session";
-import { getDataApi } from "@/lib/data-api/client";
+import { forgetToken, getDataApi } from "@/lib/data-api/client";
 
 import { describeAuthError, isWrongPassword, NOT_CONFIGURED } from "./messages";
 import { changePasswordSchema, deleteAccountSchema, forgotPasswordSchema, loginSchema, resetPasswordSchema, signupSchema } from "./schema";
@@ -119,6 +119,7 @@ export async function deleteAccount(_: AuthFormState, formData: FormData): Promi
 const wrongPassword = (formData: FormData, field: string) => failure(formData, { fieldErrors: { [field]: ["That isn't your current password."] } });
 
 async function clearAuthCookies() {
+  await forgetToken();
   const store = await cookies();
   for (const { name } of store.getAll()) {
     if (name.startsWith(AUTH_COOKIE_PREFIX)) store.set(name, "", { path: "/", maxAge: 0, secure: true, httpOnly: true });

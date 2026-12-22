@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cacheLife } from "next/cache";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -39,9 +40,15 @@ async function readCursor(searchParams: SearchParams): Promise<string | undefine
   return Number.isNaN(time) ? undefined : new Date(time).toISOString();
 }
 
+async function loadHistory(before: string | undefined) {
+  "use cache: private";
+  cacheLife("personal");
+  return Promise.all([listSessions({ before, limit: PER_PAGE }), getOrCreateProfile()]);
+}
+
 async function History({ searchParams }: { searchParams: SearchParams }) {
   const before = await readCursor(searchParams);
-  const loaded = await attempt(() => Promise.all([listSessions({ before, limit: PER_PAGE }), getOrCreateProfile()]));
+  const loaded = await attempt(() => loadHistory(before));
   if (!loaded) return <RegionError title="Your sleep history couldn't load" />;
 
   const [{ sessions, hasMore }, profile] = loaded;
@@ -49,7 +56,7 @@ async function History({ searchParams }: { searchParams: SearchParams }) {
 
   const last = sessions.at(-1);
   return (
-    <Panel aria-labelledby="history-title">
+    <Panel aria-labelledby="history-title" className="animate-rise">
       <PanelHeader>
         <PanelTitle id="history-title">History</PanelTitle>
         <p className="type-label text-muted-foreground">Newest first, by the day you woke up</p>
@@ -58,12 +65,12 @@ async function History({ searchParams }: { searchParams: SearchParams }) {
       {before || hasMore ? (
         <nav aria-label="History pages" className="flex flex-wrap gap-3 border-t pt-5">
           {before ? (
-            <Link href="/sleep" className={buttonVariants({ variant: "secondary" })}>
+            <Link href="/sleep" prefetch className={buttonVariants({ variant: "secondary" })}>
               Back to newest
             </Link>
           ) : null}
           {hasMore && last ? (
-            <Link href={{ pathname: "/sleep", query: { before: new Date(last.end_at).toISOString() } }} className={buttonVariants({ variant: "secondary" })}>
+            <Link prefetch href={{ pathname: "/sleep", query: { before: new Date(last.end_at).toISOString() } }} className={buttonVariants({ variant: "secondary" })}>
               Older sleep
             </Link>
           ) : null}

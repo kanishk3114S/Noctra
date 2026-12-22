@@ -1371,7 +1371,7 @@ The Skills CLI may use `.agents/skills/` as its canonical project directory and 
 | GET | `/api/export/sleep`, `/api/export/goals` | Everything recorded, as CSV |
 | GET | `/api/sleep-days?year=2025` | Total sleep per date for one year |
 
-`GET /api/sleep-sessions` takes `?date=YYYY-MM-DD` and returns that day's sleep for the heatmap. The Sleep page reads its history on the server. Insights loads this year and last year with the page, so changing between preset ranges asks the server for nothing.
+`GET /api/sleep-sessions` takes `?date=YYYY-MM-DD` and returns that day's sleep for the heatmap. The Sleep page reads its history on the server. Pages load ahead and are kept in the browser's memory, so moving between them takes no request. Every save clears that memory, logging out wipes it, and it is read again in the background once it is five minutes old. Personal data is never cached on the server; only the short-lived access token is, for up to a minute, per session. Insights loads this year and last year with the page, so changing between preset ranges asks the server for nothing.
 
 A client sends the waking date, both clock times and the timezone. The server works out the timestamps and rejects times that are in the future, skipped by a clock change, longer than 24 hours or overlapping another entry. Changes are accepted only from NOCTRA's own origin.
 

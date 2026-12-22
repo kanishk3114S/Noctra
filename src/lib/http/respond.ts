@@ -18,13 +18,23 @@ type Failure = { message: string; field?: string };
 
 const fail = (status: number, body: Failure) => Response.json(body, { status });
 
+/**
+ * `next dev` keeps its own copy of what "use cache: private" returned, per set of
+ * cookies, and would answer with the old one after a save. A new cookie value
+ * makes it read again. Production keeps no such copy, so it needs none.
+ */
+function saved(): Response {
+  const headers = process.env.NODE_ENV === "development" ? { "Set-Cookie": `noctra-dev-saved=${Date.now()}; Path=/; HttpOnly; SameSite=Lax` } : undefined;
+  return new Response(null, { status: 204, headers });
+}
+
 /** Checks every change the same way: our own page, a signed-in person, and a contained failure. */
 export async function respondToChange(request: Request, change: () => Promise<ChangeOutcome>): Promise<Response> {
   if (!isSameOrigin(request)) return fail(403, { message: "This request didn't come from NOCTRA." });
   try {
     if (!(await getSessionUser())) return fail(401, { message: SIGNED_OUT });
     const result = await change();
-    if (result.ok) return new Response(null, { status: 204 });
+    if (result.ok) return saved();
     return fail(result.status, { message: result.message, field: result.field });
   } catch (error) {
     unstable_rethrow(error);

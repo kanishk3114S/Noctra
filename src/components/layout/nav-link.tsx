@@ -11,12 +11,12 @@ type NavLinkProps = {
   children: React.ReactNode;
 };
 
-/** A link that marks itself with aria-current on its own route and below it. */
+/** A menu link. It marks itself on its own route and below it, and loads its page ahead so opening it takes no wait. */
 export function NavLink(props: NavLinkProps) {
   // Pages with an ID in their address don't know it while prerendering, so the
   // plain link stands in until they do.
   return (
-    <Suspense fallback={<Link {...props} />}>
+    <Suspense fallback={<Link prefetch {...props} />}>
       <CurrentLink {...props} />
     </Suspense>
   );
@@ -25,5 +25,5 @@ export function NavLink(props: NavLinkProps) {
 function CurrentLink(props: NavLinkProps) {
   const pathname = usePathname();
   const isActive = pathname === props.href || pathname.startsWith(`${props.href}/`);
-  return <Link {...props} aria-current={isActive ? "page" : undefined} />;
+  return <Link prefetch {...props} aria-current={isActive ? "page" : undefined} />;
 }

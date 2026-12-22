@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cacheLife } from "next/cache";
 import { cache } from "react";
 
 import type { Profile } from "@/db/types";
@@ -35,6 +36,13 @@ export const getOrCreateProfile = cache(async (): Promise<Profile> => {
   }
   throw new Error(`Could not create the profile (${created.error.code})`);
 });
+
+/** The profile for showing on a page. Kept in the browser, so never use it to decide a change. */
+export async function readProfile(): Promise<Profile> {
+  "use cache: private";
+  cacheLife("personal");
+  return getOrCreateProfile();
+}
 
 const CHECK_VIOLATION = "23514";
 const INVALID_PARAMETER = "22023";

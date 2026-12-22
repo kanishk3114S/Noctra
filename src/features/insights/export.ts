@@ -1,15 +1,16 @@
-import type { Goal, GoalEntry, SleepSession } from "@/db/types";
+import type { Goal, GoalEntry } from "@/db/types";
 import { targetOf } from "@/features/goals/goal";
 import { minutesAsleep } from "@/features/sleep/days";
 import { localTimes } from "@/features/sleep/describe-session";
 import { QUALITY_LABELS } from "@/features/sleep/quality";
+import type { RecordedSleep } from "@/features/sleep/sessions";
 import { toCsv } from "@/lib/csv";
 import { toTimeValue } from "@/lib/dates/minutes";
 import type { LocalTime } from "@/lib/dates/time-zone";
 
 const at = ({ date, minutes }: LocalTime) => `${date} ${toTimeValue(minutes)}`;
 
-export function sleepCsv(sessions: readonly SleepSession[]): string {
+export function sleepCsv(sessions: readonly RecordedSleep[]): string {
   return toCsv(
     ["Date", "Kind", "Fell asleep", "Woke up", "Timezone", "Minutes asleep", "How it felt", "Note"],
     sessions.map((session) => {

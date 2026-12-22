@@ -77,6 +77,7 @@ One night lights one tile. A year is a moon of tiles; laid flat, it is the heatm
 - No uppercase tracked labels, no emoji icons. Lucide icons only, 1.5 stroke.
 - Motion shows a state change. Animate only opacity and transform, and respect `prefers-reduced-motion`. Anything that keeps moving needs a pause button.
 - Charts are our own HTML marks inside `ColumnChart` (`features/insights`), not a chart library. Both sleep charts share the selected day.
+- Pages enter with `stagger` on the container of their regions, or `animate-rise` on a lone one. Charts and meters grow with `animate-grow-up` and `animate-grow-across`. Don't add another entrance.
 - `Panel` is the one card, `StatStrip` the one stat row, `EmptyState` the one empty state, `heatLevel` the one intensity rule, `Heatmap` the one calendar people use (sleep and goals). `YearCalendar` is only its still drawing for the landing page.
 
 ## Engineering rules
@@ -101,6 +102,8 @@ One night lights one tile. A year is a moon of tiles; laid flat, it is the heatm
 - Changes go through Route Handlers wrapped in `respondToChange` (origin, session, error handling). Pages read through `sleep/sessions.ts` and `goals/goals.ts`, wrapped in `attempt` so one failed region never breaks the page. The browser reads only what a page can't know up front (an older year, one day) with `useJson`.
 - Clock times are averaged by `averageClock`, straight through midnight. Never average minutes after midnight directly.
 - Any read that can pass 1000 rows uses `readAll`. CSV text goes through `toCsv`, which stops spreadsheets running it as a formula.
+- Pages open from browser memory. A page's loader starts with `"use cache: private"` and `cacheLife("personal")`, inside `attempt`, and links to app pages use `prefetch`. Never use plain `"use cache"` for personal data: that is shared between people. Never decide a change from a cached read.
+- Every save must call `router.refresh()`: it clears all remembered pages. Without it, other pages keep showing the old data. `KeepFresh` covers other devices, `ForgetPages` wipes the tab after logging out.
 - A goal's `tracking_type` never changes: recorded values would lose their meaning. Durations are whole minutes, done or not is 1 or 0. `amountProblem` is the one rule for what a goal can hold.
 - User data goes through `getDataApi()`, which sends the user's JWT so RLS applies. `DATABASE_URL*` is the owner role, bypasses RLS, and is for migrations only: never import it into `src/`.
 - Account deletion is the database function `delete_account()`, because Neon Auth has no endpoint for it. It takes no arguments, so the verified token alone says who is deleted. A new user-owned table must cascade from `profiles` to be covered.

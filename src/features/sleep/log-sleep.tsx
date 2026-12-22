@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 
-import { getOrCreateProfile } from "@/features/profile/profile";
+import { readProfile } from "@/features/profile/profile";
 import { attempt } from "@/lib/attempt";
 
 import { SleepDialog } from "./sleep-dialog";
@@ -17,6 +17,6 @@ export function LogSleep() {
 }
 
 async function InChosenTimezone() {
-  const profile = await attempt(getOrCreateProfile);
+  const profile = await attempt(readProfile);
   return <SleepDialog label={LABEL} timezone={profile?.timezone} />;
 }

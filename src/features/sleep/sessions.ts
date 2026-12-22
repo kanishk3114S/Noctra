@@ -72,16 +72,17 @@ export async function listSleepRecords(from: string, to = LAST_DATE): Promise<Sl
 }
 
 /** Everything ever recorded, oldest first, for the download. */
-export async function listAllSessions(): Promise<SleepSession[]> {
+export async function listAllSessions(): Promise<RecordedSleep[]> {
   return readAll("sleep for the download", async (first, last) => {
     const table = await sleepSessions();
-    return table.select("*", { count: "exact" }).order("end_at").range(first, last);
+    return table.select("sleep_date, start_at, end_at, timezone, session_type, quality, note", { count: "exact" }).order("end_at").range(first, last);
   });
 }
 
-type Row = Pick<SleepSession, "sleep_date" | "start_at" | "end_at" | "timezone" | "session_type" | "quality" | "note">;
+/** What someone enters about one sleep, without the database's own columns. */
+export type RecordedSleep = Pick<SleepSession, "sleep_date" | "start_at" | "end_at" | "timezone" | "session_type" | "quality" | "note">;
 
-function toRow(input: ValidSleepInput): { ok: true; row: Row } | Extract<ChangeOutcome, { ok: false }> {
+function toRow(input: ValidSleepInput): { ok: true; row: RecordedSleep } | Extract<ChangeOutcome, { ok: false }> {
   const times = resolveSession(input, new Date());
   if (!times.ok) return { ok: false, status: 400, message: times.message, field: times.field };
   return {
@@ -99,7 +100,7 @@ function toRow(input: ValidSleepInput): { ok: true; row: Row } | Extract<ChangeO
 }
 
 /** Names the entry that is in the way, so the person knows which one to fix. */
-async function describeOverlap(row: Row, ownId?: string): Promise<ChangeOutcome> {
+async function describeOverlap(row: RecordedSleep, ownId?: string): Promise<ChangeOutcome> {
   const table = await sleepSessions();
   let query = table.select("*").lt("start_at", row.end_at).gt("end_at", row.start_at);
   if (ownId) query = query.neq("id", ownId);
@@ -109,7 +110,7 @@ async function describeOverlap(row: Row, ownId?: string): Promise<ChangeOutcome>
   return { ok: false, status: 409, message: `This overlaps ${which}. Change these times, or edit that entry first.` };
 }
 
-async function toFailure(error: { code: string }, row: Row, ownId?: string): Promise<ChangeOutcome> {
+async function toFailure(error: { code: string }, row: RecordedSleep, ownId?: string): Promise<ChangeOutcome> {
   if (error.code === OVERLAP) return describeOverlap(row, ownId);
   if (error.code === CHECK_VIOLATION) return { ok: false, status: 400, message: "The database didn't accept these times. Check the date, both times and the timezone." };
   throw new Error(`Could not save sleep (${error.code})`);

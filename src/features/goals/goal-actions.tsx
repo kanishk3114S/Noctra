@@ -55,8 +55,10 @@ function DeleteGoal({ goal, recordedDays }: { goal: Goal; recordedDays: number }
     startDeleting(async () => {
       const result = await sendChange("DELETE", `/api/goals/${goal.id}`);
       startDeleting(() => {
-        if (result.ok) router.replace("/goals");
-        else setProblem(result.message);
+        if (!result.ok) return setProblem(result.message);
+        // Clears the pages kept in memory first: the list there still has this goal.
+        router.refresh();
+        router.replace("/goals");
       });
     });
   }

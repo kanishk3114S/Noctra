@@ -6,6 +6,11 @@ const nextConfig: NextConfig = {
   experimental: { agentUpgrade: false },
   cacheComponents: true,
   partialPrefetching: true,
+  cacheLife: {
+    // One person's own pages, kept in their browser's memory only. Every save
+    // clears them, and KeepFresh reads them again once they are five minutes old.
+    personal: { stale: 86_400, revalidate: 60, expire: 86_400 },
+  },
   turbopack: {
     rules: {
       "*.css": {

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 
 import { AppShell } from "@/components/layout/app-shell";
+import { KeepFresh } from "@/components/layout/keep-fresh";
 import { requireUser } from "@/lib/auth/session";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -8,6 +9,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     <AppShell>
       <Suspense>
         <SessionCheck />
+      </Suspense>
+      <Suspense>
+        <KeepFresh />
       </Suspense>
       {children}
     </AppShell>

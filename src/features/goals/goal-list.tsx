@@ -1,14 +1,16 @@
 "use client";
 
-import Link from "next/link";
-
 import type { Goal } from "@/db/types";
 import { useLocalToday } from "@/lib/dates/use-local-today";
 
 import { describeTarget, type GoalDay, targetOf, toGoalColor } from "./goal";
 import { GoalIcon } from "./goal-icon";
+import { GoalLink } from "./goal-link";
 import { QuickLog } from "./quick-log";
 import { RecentWeeks } from "./recent-weeks";
+
+/** Roughly what fits on a screen. */
+const LOADED_AHEAD = 6;
 
 type GoalListProps = {
   goals: readonly Goal[];
@@ -21,7 +23,7 @@ export function GoalList({ goals, days }: GoalListProps) {
   const today = useLocalToday();
   return (
     <ul className="@container">
-      {goals.map((goal) => {
+      {goals.map((goal, index) => {
         const values = new Map(days.flatMap((day) => (day.goal_id === goal.id ? [[day.entry_date, day.value] as const] : [])));
         return (
           <li key={goal.id} className="grid min-h-28 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 border-t py-4 first:border-t-0 @2xl:gap-x-8 @2xl:grid-cols-[minmax(0,1fr)_auto_18rem]">
@@ -29,9 +31,9 @@ export function GoalList({ goals, days }: GoalListProps) {
               <GoalIcon goal={goal} />
               <div className="min-w-0">
                 <h3 className="type-heading wrap-anywhere">
-                  <Link href={`/goals/${goal.id}`} className="underline decoration-transparent underline-offset-4 transition-colors hover:decoration-foreground">
+                  <GoalLink id={goal.id} eager={index < LOADED_AHEAD} className="underline decoration-transparent underline-offset-4 transition-colors hover:decoration-foreground">
                     {goal.name}
-                  </Link>
+                  </GoalLink>
                 </h3>
                 <p className="type-body text-muted-foreground">{describeTarget(goal)}</p>
               </div>

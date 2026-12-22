@@ -44,7 +44,7 @@ export function RecentActivity({ sessions, entries, goals, limit }: RecentActivi
         {latest.map(({ id, date, label, amount, href }) => (
           <li key={id} className="type-body grid grid-cols-[6.5rem_minmax(0,1fr)_auto] gap-4 border-t py-2.5">
             <span className="text-muted-foreground">{formatIsoDate(date, { weekday: "short", month: "short", day: "numeric" })}</span>
-            <Link href={href} className="truncate underline decoration-transparent underline-offset-4 hover:decoration-foreground">
+            <Link href={href} prefetch className="truncate underline decoration-transparent underline-offset-4 hover:decoration-foreground">
               {label}
             </Link>
             <span className="tabular-nums">{amount}</span>

@@ -1,5 +1,6 @@
 import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
+import { cacheLife } from "next/cache";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -39,6 +40,8 @@ export default function GoalPage({ params }: Props) {
 }
 
 async function loadGoal(id: string) {
+  "use cache: private";
+  cacheLife("personal");
   await requireUser();
   if (!isRowId(id)) return { goal: null };
   const [goal, days, recent] = await Promise.all([getGoal(id), listGoalDays({ goalId: id }), listRecentEntries(RECENT, id)]);
@@ -61,7 +64,7 @@ async function GoalDetail({ params }: Pick<Props, "params">) {
 
   const { goal, days, recent } = loaded;
   return (
-    <div className="flex flex-col gap-8">
+    <div className="stagger flex flex-col gap-8">
       <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
         <div className="flex max-w-2xl min-w-0 items-start gap-4">
           <GoalIcon goal={goal} />

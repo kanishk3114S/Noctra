@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cacheLife } from "next/cache";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -7,7 +8,7 @@ import { Panel, PanelHeader, PanelTitle } from "@/components/shared/panel";
 import { RegionError, RegionLoading } from "@/components/shared/region-state";
 import { Button } from "@/components/ui/button";
 import { logOut } from "@/features/auth/actions";
-import { getOrCreateProfile } from "@/features/profile/profile";
+import { readProfile } from "@/features/profile/profile";
 import { ChangePassword } from "@/features/settings/change-password";
 import { DeleteAccount } from "@/features/settings/delete-account";
 import { PreferencesForm } from "@/features/settings/preferences-form";
@@ -20,7 +21,7 @@ export default function SettingsPage() {
   return (
     <>
       <PageHeader title="Settings" />
-      <div className="flex max-w-2xl flex-col gap-8">
+      <div className="stagger flex max-w-2xl flex-col gap-8">
         <Suspense fallback={<RegionLoading label="your preferences" className="h-[30rem]" />}>
           <Preferences />
         </Suspense>
@@ -34,7 +35,7 @@ export default function SettingsPage() {
 
 /** Fails on its own, so logging out and deleting the account keep working. */
 async function Preferences() {
-  const profile = await attempt(getOrCreateProfile);
+  const profile = await attempt(readProfile);
   if (!profile) return <RegionError title="Your preferences couldn't load" />;
   return (
     <Panel aria-labelledby="preferences-title">
@@ -46,8 +47,14 @@ async function Preferences() {
   );
 }
 
+async function readUser() {
+  "use cache: private";
+  cacheLife("personal");
+  return requireUser();
+}
+
 async function Account() {
-  const { email } = await requireUser();
+  const { email } = await readUser();
   return (
     <Panel aria-labelledby="account-title">
       <PanelHeader>

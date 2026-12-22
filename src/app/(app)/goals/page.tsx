@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 
 import { PageHeader } from "@/components/layout/page-header";
@@ -7,6 +6,7 @@ import { Panel, PanelHeader, PanelTitle } from "@/components/shared/panel";
 import { RegionError, RegionLoading } from "@/components/shared/region-state";
 import { GoalDialog } from "@/features/goals/goal-dialog";
 import { GoalIcon } from "@/features/goals/goal-icon";
+import { GoalLink } from "@/features/goals/goal-link";
 import { GoalList } from "@/features/goals/goal-list";
 import { GoalStarters } from "@/features/goals/goal-starters";
 import { loadGoalList } from "@/features/goals/load-goal-list";
@@ -33,7 +33,7 @@ async function Goals() {
 
   const { active, archived, days } = loaded;
   return (
-    <div className="flex flex-col gap-8">
+    <div className="stagger flex flex-col gap-8">
       <Panel aria-label="Active goals">{active.length > 0 ? <GoalList goals={active} days={days} /> : <GoalStarters />}</Panel>
       {archived.length > 0 ? (
         <Panel aria-labelledby="archived-title">
@@ -45,9 +45,9 @@ async function Goals() {
             {archived.map((goal) => (
               <li key={goal.id} className="flex items-center gap-3 border-t py-3">
                 <GoalIcon goal={goal} />
-                <Link href={`/goals/${goal.id}`} className="type-body min-w-0 font-semibold wrap-anywhere underline decoration-input underline-offset-4 hover:decoration-foreground">
+                <GoalLink id={goal.id} className="type-body min-w-0 font-semibold wrap-anywhere underline decoration-input underline-offset-4 hover:decoration-foreground">
                   {goal.name}
-                </Link>
+                </GoalLink>
               </li>
             ))}
           </ul>

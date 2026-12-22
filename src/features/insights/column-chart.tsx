@@ -80,7 +80,7 @@ export function ColumnChart({ label, columns, active, onActive, ticks, describe,
         {ticks.map(({ top }) => (
           <span key={top} aria-hidden className="absolute inset-x-0 border-t" style={{ top: `${top}%` }} />
         ))}
-        <div aria-hidden className={cn("absolute inset-0 grid auto-cols-fr grid-flow-col", columns.length > 45 ? "gap-px" : "gap-0.5 sm:gap-1")}>
+        <div aria-hidden className={cn("absolute inset-0 grid origin-bottom animate-grow-up auto-cols-fr grid-flow-col", columns.length > 45 ? "gap-px" : "gap-0.5 sm:gap-1")}>
           {columns.map((column, index) => (
             <div key={column.start} className={cn("relative min-w-0 transition-opacity", active === index && "bg-surface-raised", active !== null && active !== index && "opacity-45")}>
               {children(column)}

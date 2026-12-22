@@ -42,7 +42,7 @@ function Ranged({ data, loadedFrom, goals, target, today }: InsightsViewProps & 
   const older = useJson<InsightsData>(isLoaded ? null : `/api/insights?from=${period.start}&to=${period.end}`);
   const shown = isLoaded ? data : older.data;
   return (
-    <div className="flex flex-col gap-8">
+    <div className="stagger flex flex-col gap-8">
       <RangePicker id={id} period={period} today={today} onChoose={choose} />
       {shown ? (
         <Report key={`${period.start} ${period.end}`} data={shown} period={period} goals={goals} target={target} streak={currentStreak(data.sleep, today, target)} />

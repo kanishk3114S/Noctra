@@ -13,6 +13,8 @@ import { removeUsers, signUp, type User } from "./users";
 
 const current = vi.hoisted(() => ({ user: null as { id: string; email: string; jwt: string } | null }));
 
+// Each user has their own session cookie, so a remembered token can never cross over unnoticed.
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => current.user && { value: current.user.id } }) }));
 vi.mock("@/lib/auth/server", () => ({
   isAuthConfigured: () => true,
   getAuth: () => ({ token: async () => ({ data: { token: current.user?.jwt } }) }),
