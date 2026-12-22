@@ -1,0 +1,196 @@
+/* Hallmark v2.0.0 · shape: app screen · theme: custom, NOCTRA midnight analytics (by request) · genre: atmospheric */
+/* critique: one signature (the night axis); colour is meaning: blue bedtime, amber waking, mint progress and action */
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+
+  --background: #080d18;
+  --background-secondary: #0d1524;
+  --surface: #121e30;
+  --surface-raised: #1a283d;
+  --border: #253249;
+  --border-control: #5b6d88;
+
+  --accent-primary: #68e0c0;
+  --accent-primary-hover: #86e9ce;
+  --accent-secondary: #66b8f3;
+  --accent-warm: #f2bd78;
+  --danger: #f28b82;
+
+  --text-primary: #f2f5fa;
+  --text-secondary: #8998ad;
+  --text-on-accent: #06231c;
+
+  /* Progress against target, PRD 6.5. Level 0 means untracked, not zero. */
+  --heat-0: #213049;
+  --heat-1: #1d4a4b;
+  --heat-2: #286b63;
+  --heat-3: #3a937f;
+  --heat-4: #51ba9f;
+  --heat-5: #7deccf;
+
+  --scrim: rgb(4 7 14 / 0.72);
+  --elevation-dialog: 0 24px 64px rgb(0 0 0 / 0.45);
+  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --sidebar-width: 240px;
+}
+
+/* Set before first paint by the inline script in the root layout. */
+[data-sidebar="collapsed"] {
+  --sidebar-width: 68px;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-background-secondary: var(--background-secondary);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-foreground: var(--text-primary);
+  --color-border: var(--border);
+
+  /* shadcn/ui names, so added components pick up NOCTRA's palette. */
+  --color-card: var(--surface);
+  --color-card-foreground: var(--text-primary);
+  --color-popover: var(--surface);
+  --color-popover-foreground: var(--text-primary);
+  --color-primary: var(--accent-primary);
+  --color-primary-hover: var(--accent-primary-hover);
+  --color-primary-foreground: var(--text-on-accent);
+  --color-secondary: var(--surface-raised);
+  --color-secondary-foreground: var(--text-primary);
+  --color-muted: var(--surface-raised);
+  --color-muted-foreground: var(--text-secondary);
+  --color-accent: var(--surface-raised);
+  --color-accent-foreground: var(--text-primary);
+  --color-destructive: var(--danger);
+  --color-input: var(--border-control);
+  --color-ring: var(--accent-secondary);
+
+  --color-bedtime: var(--accent-secondary);
+  --color-waking: var(--accent-warm);
+  --color-scrim: var(--scrim);
+
+  --color-heat-0: var(--heat-0);
+  --color-heat-1: var(--heat-1);
+  --color-heat-2: var(--heat-2);
+  --color-heat-3: var(--heat-3);
+  --color-heat-4: var(--heat-4);
+  --color-heat-5: var(--heat-5);
+
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+
+  /* Where the year calendar and its legend fit side by side. */
+  --breakpoint-wide: 87.5rem;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+
+  --shadow-dialog: var(--elevation-dialog);
+  --ease-out: var(--ease-standard);
+}
+
+/* Type scale: one role per class, so sizes are never picked ad hoc. */
+@utility type-title {
+  font-size: 1.75rem;
+  line-height: 2.25rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+@utility type-heading {
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: 500;
+}
+
+@utility type-body {
+  font-size: 0.875rem;
+  line-height: 1.375rem;
+}
+
+@utility type-label {
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+
+@utility type-metric {
+  font-family: var(--font-geist-mono);
+  font-size: 1.75rem;
+  line-height: 2rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+@utility type-data {
+  font-family: var(--font-geist-mono);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+@custom-variant sidebar-collapsed (&:where([data-sidebar="collapsed"] *));
+
+@layer base {
+  * {
+    border-color: var(--border);
+    scrollbar-color: var(--border-control) transparent;
+  }
+
+  ::selection {
+    background: var(--accent-secondary);
+    color: var(--background);
+  }
+
+  /* Only on body: also setting it on html stops dialogs from locking scroll. */
+  body {
+    overflow-x: clip;
+    background: var(--background);
+    color: var(--text-primary);
+    font-family: var(--font-geist-sans), system-ui, sans-serif;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-secondary);
+    outline-offset: 2px;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@utility animate-dialog-in {
+  animation: dialog-in 220ms var(--ease-standard);
+}
+
+@utility animate-fade-in {
+  animation: fade-in 160ms var(--ease-standard);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

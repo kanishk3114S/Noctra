@@ -1,0 +1,20 @@
+{
+  "enabledPlugins": {
+    "unslop@heydamir": true,
+    "21st@21st": true
+  },
+  "extraKnownMarketplaces": {
+    "heydamir": {
+      "source": {
+        "source": "github",
+        "repo": "heydamir/unslop"
+      }
+    },
+    "21st": {
+      "source": {
+        "source": "github",
+        "repo": "21st-dev/claude-code-plugin"
+      }
+    }
+  }
+}
