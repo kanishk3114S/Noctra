@@ -23,9 +23,11 @@ type AuthFormProps = {
   pendingLabel: string;
   /** Sent with the form but not shown, such as a reset token. */
   hidden?: Record<string, string>;
+  /** A way out, shown under the submit button. */
+  cancel?: React.ReactNode;
 };
 
-export function AuthForm({ action, fields, submitLabel, pendingLabel, hidden = {} }: AuthFormProps) {
+export function AuthForm({ action, fields, submitLabel, pendingLabel, hidden = {}, cancel }: AuthFormProps) {
   const [state, formAction, isPending] = useActionState(action, { status: "idle" });
 
   if (state.status === "done") {
@@ -70,6 +72,7 @@ export function AuthForm({ action, fields, submitLabel, pendingLabel, hidden = {
       <Button type="submit" disabled={isPending}>
         {isPending ? pendingLabel : submitLabel}
       </Button>
+      {cancel}
     </form>
   );
 }

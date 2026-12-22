@@ -20,4 +20,12 @@ export const signupSchema = z.object({
 
 export const forgotPasswordSchema = z.object({ email });
 
+const currentPassword = z.string().min(1, "Enter your current password.");
+
+export const changePasswordSchema = z
+  .object({ currentPassword, newPassword })
+  .refine((input) => input.currentPassword !== input.newPassword, { path: ["newPassword"], message: "Choose one you aren't using now." });
+
+export const deleteAccountSchema = z.object({ password: currentPassword });
+
 export const resetPasswordSchema = z.object({ token: z.string().min(1), password: newPassword });

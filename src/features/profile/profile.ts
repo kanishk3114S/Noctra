@@ -5,9 +5,11 @@ import { cache } from "react";
 import type { Profile } from "@/db/types";
 import { requireUser } from "@/lib/auth/session";
 import { getDataApi } from "@/lib/data-api/client";
+import type { ChangeOutcome } from "@/lib/http/respond";
+
+import { DISPLAY_NAME_MAX, type Preferences } from "./schema";
 
 const UNIQUE_VIOLATION = "23505";
-const DISPLAY_NAME_MAX = 80;
 
 /**
  * The signed-in user's profile, created the first time it is needed. Every other
@@ -34,9 +36,16 @@ export const getOrCreateProfile = cache(async (): Promise<Profile> => {
   throw new Error(`Could not create the profile (${created.error.code})`);
 });
 
-/** Remembers where someone is the first time they log sleep. Never replaces a stored timezone. */
-export async function rememberTimezone(timezone: string): Promise<void> {
-  await requireUser();
-  const { error } = await getDataApi().from("profiles").update({ timezone }).is("timezone", null);
-  if (error) throw new Error(`Could not save the timezone (${error.code})`);
+const CHECK_VIOLATION = "23514";
+const INVALID_PARAMETER = "22023";
+
+export async function savePreferences({ name, sleepTarget, timezone }: Preferences): Promise<ChangeOutcome> {
+  const { id } = await getOrCreateProfile();
+  const { error } = await getDataApi().from("profiles").update({ display_name: name, sleep_target_minutes: sleepTarget, timezone }).eq("id", id);
+  if (!error) return { ok: true };
+  // The rest was checked already, so this is a timezone Postgres doesn't know.
+  if (error.code === CHECK_VIOLATION || error.code === INVALID_PARAMETER) {
+    return { ok: false, status: 400, message: "This timezone can't be used. Choose another one.", field: "timezone" };
+  }
+  throw new Error(`Could not save the preferences (${error.code})`);
 }

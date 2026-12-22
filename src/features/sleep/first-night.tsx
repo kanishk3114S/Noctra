@@ -7,7 +7,7 @@ import { SleepDialog } from "./sleep-dialog";
 const EXAMPLE_BEDTIME = 23 * 60;
 
 /** What someone with no recorded sleep sees first. */
-export function FirstNight({ target }: { target: number }) {
+export function FirstNight({ target, timezone }: { target: number; timezone: string | null }) {
   return (
     <Panel aria-labelledby="first-night-title">
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
@@ -19,7 +19,7 @@ export function FirstNight({ target }: { target: number }) {
             A night is two times: when you fell asleep and when you woke up. Log last night to light your first tile.
           </p>
         </div>
-        <SleepDialog label="Log last night" variant="secondary" />
+        <SleepDialog label="Log last night" variant="secondary" timezone={timezone} />
       </div>
       <NightAxis variant="empty" span={toAxisSpan(EXAMPLE_BEDTIME, target)} caption={`${formatDuration(target)} target`} />
     </Panel>

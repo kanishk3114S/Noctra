@@ -48,7 +48,7 @@ NOCTRA is in active development and isn't deployed yet.
 | Sleep calendar: year, month, week | Done |
 | Goals, each with its own calendar | Done |
 | Insights: charts, date ranges, CSV export | Next. The page shows a labelled example week |
-| Editable settings and account deletion | Planned |
+| Editable settings and account deletion | Done |
 | Deployment | Planned |
 
 The full specification is in [PRD.md](PRD.md).

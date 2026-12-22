@@ -8,9 +8,9 @@ import { RegionError, RegionLoading } from "@/components/shared/region-state";
 import { buttonVariants } from "@/components/ui/button";
 import { getOrCreateProfile } from "@/features/profile/profile";
 import { FirstNight } from "@/features/sleep/first-night";
+import { LogSleep } from "@/features/sleep/log-sleep";
 import { SessionList } from "@/features/sleep/session-list";
 import { listSessions } from "@/features/sleep/sessions";
-import { SleepDialog } from "@/features/sleep/sleep-dialog";
 import { attempt } from "@/lib/attempt";
 
 export const metadata: Metadata = { title: "Sleep" };
@@ -23,7 +23,7 @@ export default function SleepPage({ searchParams }: PageProps<"/sleep">) {
   return (
     <>
       <PageHeader title="Sleep" description="Every night and nap you record">
-        <SleepDialog label="Log sleep" />
+        <LogSleep />
       </PageHeader>
       <Suspense fallback={<RegionLoading label="your sleep history" className="h-96" />}>
         <History searchParams={searchParams} />
@@ -45,7 +45,7 @@ async function History({ searchParams }: { searchParams: SearchParams }) {
   if (!loaded) return <RegionError title="Your sleep history couldn't load" />;
 
   const [{ sessions, hasMore }, profile] = loaded;
-  if (sessions.length === 0 && !before) return <FirstNight target={profile.sleep_target_minutes} />;
+  if (sessions.length === 0 && !before) return <FirstNight target={profile.sleep_target_minutes} timezone={profile.timezone} />;
 
   const last = sessions.at(-1);
   return (

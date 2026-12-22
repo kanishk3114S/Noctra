@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState, useTransition } from "react";
 
+import { AmountField } from "@/components/shared/amount-field";
 import { Button } from "@/components/ui/button";
 import { DialogClose, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -11,7 +12,6 @@ import type { Goal } from "@/db/types";
 import { type ChangeResult, sendChange } from "@/lib/http/send-change";
 import { cn } from "@/lib/utils";
 
-import { AmountField } from "./amount-field";
 import { amountProblem, DESCRIPTION_MAX, GOAL_COLORS, GOAL_ICONS, NAME_MAX, toGoalColor, toGoalIcon, type TrackingType, UNIT_MAX } from "./goal";
 import { GOAL_ICON } from "./goal-icon";
 import type { GoalInput } from "./schema";

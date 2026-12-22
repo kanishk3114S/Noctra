@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 
+import { AmountField } from "@/components/shared/amount-field";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
@@ -12,7 +13,6 @@ import { formatIsoDate } from "@/lib/dates/local-date";
 import { type ChangeResult, sendChange } from "@/lib/http/send-change";
 import { useJson } from "@/lib/http/use-json";
 
-import { AmountField } from "./amount-field";
 import { amountProblem, describeTarget } from "./goal";
 
 const CHOICES = [

@@ -3,6 +3,9 @@ type AuthError = { code?: string; message?: string; status?: number };
 export const NOT_CONFIGURED = "Sign-in isn't set up on this server yet.";
 const UNAVAILABLE = "We couldn't reach the sign-in service. Try again in a moment.";
 
+/** The SDK maps some of these codes and passes others on as the server sent them. */
+export const isWrongPassword = ({ code = "" }: AuthError) => /^(invalid_credentials|invalid_password|invalid_email_or_password)$/i.test(code);
+
 /** Turns an SDK error into something a person can act on. Never shows the raw error. */
 export function describeAuthError(error: AuthError): string {
   const { code = "", message = "", status = 0 } = error;

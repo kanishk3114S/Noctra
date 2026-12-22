@@ -19,7 +19,7 @@ type AmountFieldProps = {
 
 const SUFFIX = "type-body pointer-events-none absolute inset-y-0 right-3 flex max-w-1/2 items-center truncate text-muted-foreground";
 
-/** An amount in a goal's own terms: hours and minutes, or a number with its unit. */
+/** Hours and minutes, or a number with its unit. */
 export function AmountField({ id, name, type, initial, unit, isInvalid, onChange }: AmountFieldProps) {
   const [first, setFirst] = useState(() => (initial === null ? "" : String(type === "duration" ? Math.floor(initial / MINUTES_PER_HOUR) : initial)));
   const [minutes, setMinutes] = useState(() => (initial === null || type === "count" ? "" : String(initial % MINUTES_PER_HOUR)));

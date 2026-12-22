@@ -20,6 +20,8 @@ type SleepCalendarProps = {
   days: readonly SleepDay[];
   firstYear: number;
   target: number;
+  /** Chosen in settings. Without one, new sleep starts in the device's timezone. */
+  timezone?: string | null;
 };
 
 /** The sleep heatmap, PRD 5.4. Reserves its height until the browser knows the local date. */
@@ -33,7 +35,7 @@ function describe(value: number | null, target: number): readonly string[] {
   return [`Sleep: ${formatDuration(value)}`, `Target: ${formatDuration(target)}`, `Target achieved: ${value >= target ? "Yes" : "No"}`];
 }
 
-function Calendar({ days, firstYear, target, today }: SleepCalendarProps & { today: string }) {
+function Calendar({ days, firstYear, target, timezone, today }: SleepCalendarProps & { today: string }) {
   const frameRef = useRef<HTMLDivElement>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const { view, date, go } = useCalendarUrl(today);
@@ -80,6 +82,7 @@ function Calendar({ days, firstYear, target, today }: SleepCalendarProps & { tod
         date={selected}
         minutes={selected ? (values?.get(selected) ?? null) : null}
         target={target}
+        timezone={timezone}
         onClose={() => setSelected(null)}
         returnFocus={() => frameRef.current?.querySelector<HTMLElement>(`[data-date="${selected}"]`)?.focus()}
       />

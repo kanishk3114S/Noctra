@@ -15,11 +15,11 @@ import { RecentActivity } from "@/features/overview/recent-activity";
 import { getOrCreateProfile } from "@/features/profile/profile";
 import { FirstNight } from "@/features/sleep/first-night";
 import { LatestSleep } from "@/features/sleep/latest-sleep";
+import { LogSleep } from "@/features/sleep/log-sleep";
 import { yearWithEdges } from "@/features/sleep/days";
 import { formatDuration } from "@/features/sleep/night";
 import { listSessions, listSleepDays } from "@/features/sleep/sessions";
 import { SleepCalendar } from "@/features/sleep/sleep-calendar";
-import { SleepDialog } from "@/features/sleep/sleep-dialog";
 import { YearMoon } from "@/features/sleep/year-moon";
 import { yearStats } from "@/features/sleep/year-stats";
 import type { SleepSession } from "@/db/types";
@@ -37,7 +37,7 @@ export default function DashboardPage() {
   return (
     <>
       <PageHeader title="Overview" description={<TodayLabel />}>
-        <SleepDialog label="Log sleep" />
+        <LogSleep />
       </PageHeader>
       <Suspense fallback={<RegionLoading label="your sleep" className="h-[36rem]" />}>
         <SleepOverview />
@@ -52,22 +52,23 @@ async function loadOverview() {
   // Yesterday in UTC is never later than the user's own date, wherever they are.
   const firstYear = addDays(now.toISOString().slice(0, 10), -1).slice(0, 4);
   const [profile, days, { sessions }] = await Promise.all([getOrCreateProfile(), listSleepDays(yearWithEdges(firstYear).start), listSessions({ limit: RECENT })]);
-  // The timezone is stored with the first sleep, so without one there is nothing to misdate.
-  const year = Number(toLocalTime(now, profile.timezone ?? "UTC").date.slice(0, 4));
-  return { target: profile.sleep_target_minutes, days, sessions, year, firstYear: Number(firstYear) };
+  const { timezone, sleep_target_minutes: target } = profile;
+  // Where they last slept stands in for a chosen timezone. Without any sleep there is nothing to misdate.
+  const year = Number(toLocalTime(now, timezone ?? sessions.at(0)?.timezone ?? "UTC").date.slice(0, 4));
+  return { target, timezone, days, sessions, year, firstYear: Number(firstYear) };
 }
 
 async function SleepOverview() {
   const loaded = await attempt(loadOverview);
   if (!loaded) return <RegionError title="Your sleep couldn't load" />;
 
-  const { target, days, sessions, year, firstYear } = loaded;
+  const { target, timezone, days, sessions, year, firstYear } = loaded;
   const latest = sessions.find(({ session_type }) => session_type === "main") ?? sessions.at(0);
   return (
     <div className="flex flex-col gap-8">
       <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:pb-10">
         <YearMoon days={days} target={target} />
-        {latest ? <LatestSleep session={latest} target={target} /> : <FirstNight target={target} />}
+        {latest ? <LatestSleep session={latest} target={target} /> : <FirstNight target={target} timezone={timezone} />}
       </div>
 
       <StatStrip label="Sleep statistics" stats={yearStats(year, days, target)} />
@@ -77,7 +78,7 @@ async function SleepOverview() {
           <PanelTitle id="calendar-title">Sleep calendar</PanelTitle>
           <p className="type-label text-muted-foreground">Against a target of {formatDuration(target)} a day</p>
         </PanelHeader>
-        <SleepCalendar days={days} firstYear={firstYear} target={target} />
+        <SleepCalendar days={days} firstYear={firstYear} target={target} timezone={timezone} />
       </Panel>
 
       <Suspense fallback={<RegionLoading label="your goals" className="h-80" />}>

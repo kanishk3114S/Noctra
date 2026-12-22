@@ -1,6 +1,6 @@
 # NOCTRA — Product Requirements Document
 
-**Version:** 1.6  
+**Version:** 1.7  
 **Date:** December 22, 2026  
 **Status:** Ready for implementation  
 **Product:** Full-stack sleep and personal goal tracking platform  
@@ -546,7 +546,7 @@ Store:
 
 Use Neon PostgreSQL. The schema is defined with Drizzle ORM in `src/db/schema.ts`, and every change ships as a version-controlled migration in `drizzle/`.
 
-`profiles.id` is the authenticated user ID. Every other user-owned table references `profiles` with `ON DELETE CASCADE`, so deleting a profile removes all of that person's data. `profiles.timezone` stays empty until the user's timezone is known; it is never guessed. The first saved sleep sets it.
+`profiles.id` is the authenticated user ID. Every other user-owned table references `profiles` with `ON DELETE CASCADE`, so deleting a profile removes all of that person's data. `profiles.timezone` stays empty until the user's timezone is known; it is never guessed. Only the user sets it, in settings. Until then new sleep starts in the timezone of the device in use.
 
 ### Table 1: profiles
 
@@ -636,7 +636,8 @@ Requirements:
 - Never expose the database connection strings or the auth cookie secret to the browser.
 - Never use the database owner connection to serve user requests. It bypasses RLS and exists only for migrations.
 - All mutations must verify authenticated ownership.
-- Account deletion must remove associated data.
+- Account deletion must remove associated data. It asks for the password again, then removes the login and every row in one transaction through `delete_account()`.
+- Changing a password asks for the current one and logs out every other device.
 
 Timezone handling must use actual timestamps, local reporting dates and stored timezone information.
 
@@ -1357,6 +1358,7 @@ A client sends the waking date, both clock times and the timezone. The server wo
 | Method | Endpoint | Purpose |
 |---|---|---|
 | POST | `/api/goals` | Create goal |
+| PATCH | `/api/profile` | Update sleep target, name and timezone |
 | PATCH | `/api/goals/[id]` | Update goal, or archive and restore it with `archived` |
 | DELETE | `/api/goals/[id]` | Delete goal |
 | GET | `/api/goals/[id]/entries/[date]` | One day with its note |

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { SleepSession } from "@/db/types";
 import { formatIsoDate } from "@/lib/dates/local-date";
+import { deviceTimezone } from "@/lib/dates/time-zone";
 import { useJson } from "@/lib/http/use-json";
 
 import { minutesAsleep } from "./days";
@@ -22,13 +23,15 @@ type DayDialogProps = {
   /** Total sleep that day. Null when nothing is recorded. */
   minutes: number | null;
   target: number;
+  /** Chosen in settings. Without one, new sleep starts in the device's timezone. */
+  timezone?: string | null;
   onClose: () => void;
   /** Puts the keyboard back on the day it came from. */
   returnFocus: () => void;
 };
 
 /** Opens a day from the heatmap, PRD 7.4. An empty day goes straight to the form. */
-export function DayDialog({ date, minutes, target, onClose, returnFocus }: DayDialogProps) {
+export function DayDialog({ date, minutes, target, timezone, onClose, returnFocus }: DayDialogProps) {
   return (
     <Dialog open={date !== null} onOpenChange={(open) => (open ? undefined : onClose())}>
       {date ? (
@@ -38,7 +41,7 @@ export function DayDialog({ date, minutes, target, onClose, returnFocus }: DayDi
             returnFocus();
           }}
         >
-          <Day key={date} date={date} minutes={minutes} target={target} onClose={onClose} />
+          <Day key={date} date={date} minutes={minutes} target={target} timezone={timezone} onClose={onClose} />
         </DialogContent>
       ) : null}
     </Dialog>
@@ -47,7 +50,7 @@ export function DayDialog({ date, minutes, target, onClose, returnFocus }: DayDi
 
 type Editing = { session?: SleepSession; type: SleepSession["session_type"] };
 
-function Day({ date, minutes, target, onClose }: { date: string; minutes: number | null; target: number; onClose: () => void }) {
+function Day({ date, minutes, target, timezone, onClose }: Omit<DayDialogProps, "date" | "returnFocus"> & { date: string }) {
   const [editing, setEditing] = useState<Editing | null>(minutes === null ? { type: "main" } : null);
   const title = formatIsoDate(date, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
 
@@ -61,7 +64,7 @@ function Day({ date, minutes, target, onClose }: { date: string; minutes: number
         </DialogHeader>
         <SleepForm
           sessionId={session?.id}
-          initial={() => (session ? toValues(session) : newSleepOn(date, type, new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone))}
+          initial={() => (session ? toValues(session) : newSleepOn(date, type, new Date(), timezone ?? deviceTimezone()))}
           onDone={onClose}
         />
       </>

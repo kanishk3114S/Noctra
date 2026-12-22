@@ -8,7 +8,7 @@ A premium sleep and personal goal tracker. Next.js App Router, strict TypeScript
 
 ## Current phase
 
-Done: landing page, design system, app shell, empty app screens, authentication, database schema with migrations and RLS, sleep logging (add, edit, delete, history, dashboard), the heatmap engine (year, month, week, day dialog), goals (create, log, archive, delete, streaks, a calendar each). Not built yet: analytics (next), editable settings, deployment. Work on them only when asked, one vertical slice at a time.
+Done: landing page, design system, app shell, empty app screens, authentication, database schema with migrations and RLS, sleep logging (add, edit, delete, history, dashboard), the heatmap engine (year, month, week, day dialog), goals (create, log, archive, delete, streaks, a calendar each), settings (sleep target, name, timezone, password, account deletion). Not built yet: analytics (next), deployment. Work on them only when asked, one vertical slice at a time.
 
 - `/` is the public landing page. It is static; only the moon, the example week and the goal demo run in the browser.
 - Example data (`example-year.ts`, `example-week.ts`, the goal demo) is always labelled as an example on screen. Insights swaps it for real data once that exists.
@@ -95,11 +95,12 @@ One night lights one tile. A year is a moon of tiles; laid flat, it is the heatm
 - A night belongs to the **local date the user woke up**.
 - Missing is not zero. An unlogged day and a recorded zero must look different and count differently.
 - Store real timestamps plus the IANA timezone. Never compute a saved duration from clock times; `minutesBetween` is for the preview only.
-- The server does not know the user's local date. Use `useLocalToday` in the browser. `profiles.timezone` is null until the first saved sleep.
+- The server does not know the user's local date. Use `useLocalToday` in the browser. `profiles.timezone` is null unless someone chose one in settings; new sleep then starts in the device's timezone. Never fill it in for them.
 - `resolveSession` is the one rule for turning typed times into timestamps; the form and the API both call it. `src/lib/dates/time-zone.ts` does the timezone maths.
 - Changes go through Route Handlers wrapped in `respondToChange` (origin, session, error handling). Pages read through `sleep/sessions.ts` and `goals/goals.ts`, wrapped in `attempt` so one failed region never breaks the page. The browser reads only what a page can't know up front (an older year, one day) with `useJson`.
 - A goal's `tracking_type` never changes: recorded values would lose their meaning. Durations are whole minutes, done or not is 1 or 0. `amountProblem` is the one rule for what a goal can hold.
 - User data goes through `getDataApi()`, which sends the user's JWT so RLS applies. `DATABASE_URL*` is the owner role, bypasses RLS, and is for migrations only: never import it into `src/`.
+- Account deletion is the database function `delete_account()`, because Neon Auth has no endpoint for it. It takes no arguments, so the verified token alone says who is deleted. A new user-owned table must cascade from `profiles` to be covered.
 - Refresh the Data API schema cache in the Neon Console after a migration.
 - Every user-owned table has Row Level Security for select, insert, update and delete. Never trust a user ID sent by the browser. Validate every API input with Zod.
 

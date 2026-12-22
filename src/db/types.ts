@@ -19,7 +19,7 @@ export type Database = {
       goal_entries: TableTypes<typeof goalEntries>;
     };
     Views: Record<never, never>;
-    Functions: Record<never, never>;
+    Functions: { delete_account: { Args: Record<never, never>; Returns: undefined } };
   };
 };
 

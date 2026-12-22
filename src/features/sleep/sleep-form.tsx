@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState, useTransition } from "react";
 
+import { TimezoneOptions } from "@/components/shared/timezone-options";
 import { Button } from "@/components/ui/button";
 import { DialogClose, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -32,12 +33,6 @@ const CHOICE =
   "type-body flex h-10 cursor-pointer items-center justify-center rounded-md border border-input px-1 font-semibold transition-colors hover:border-foreground pointer-coarse:h-11";
 
 const formatMoment = ({ date, minutes }: LocalTime) => `${formatIsoDate(date, { weekday: "short", month: "short", day: "numeric" })}, ${formatClock(minutes)}`;
-
-function listTimezones(current: string): string[] {
-  const names = Intl.supportedValuesOf("timeZone");
-  // Browsers may report an older name, such as Asia/Calcutta, that the list leaves out.
-  return names.includes(current) ? names : [current, ...names];
-}
 
 type SleepFormProps = {
   /** Present when editing. */
@@ -184,11 +179,7 @@ export function SleepForm({ sessionId, initial, onDone }: SleepFormProps) {
               onChange={(event) => update({ timezone: event.target.value })}
               className="h-11 w-full rounded-md border border-input bg-background-secondary px-3 text-base text-foreground md:text-sm"
             >
-              {listTimezones(values.timezone).map((name) => (
-                <option key={name} value={name}>
-                  {name.replaceAll("_", " ")}
-                </option>
-              ))}
+              <TimezoneOptions current={values.timezone} />
             </select>
           </div>
         ) : (

@@ -43,12 +43,12 @@ beforeEach(() => {
   current.user = alice;
 });
 
-it("saves a night, creates the profile and remembers the timezone", async () => {
+it("saves a night and creates the profile, without choosing a timezone for it", async () => {
   expect((await POST(request("POST", night))).status).toBe(204);
   const [saved] = await latest();
   expect(saved).toMatchObject({ user_id: alice.id, sleep_date: "2026-03-10", timezone: "Asia/Calcutta", session_type: "main", quality: 4, note: "Slept well" });
   expect(new Date(saved.start_at).toISOString()).toBe("2026-03-09T18:00:00.000Z");
-  expect(await getOrCreateProfile()).toMatchObject({ timezone: "Asia/Calcutta" });
+  expect(await getOrCreateProfile()).toMatchObject({ timezone: null });
 });
 
 it("refuses overlaps by name, but takes a nap and adds it to the day", async () => {

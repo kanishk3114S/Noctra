@@ -13,6 +13,9 @@ export function isTimeZone(name: string): boolean {
   }
 }
 
+/** The one this device is set to. Browser only: a server reports its own. */
+export const deviceTimezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+
 /** A calendar date, YYYY-MM-DD, and the minutes after midnight on it. */
 export type LocalTime = { date: string; minutes: number };
 

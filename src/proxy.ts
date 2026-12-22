@@ -5,7 +5,7 @@ import { SIGNED_OUT } from "@/lib/http/messages";
 
 const LOGIN_URL = "/login";
 /** Everything else needs a session, so a new route is protected by default. "/" matches only the home page. */
-const PUBLIC_ROUTES = ["/", LOGIN_URL, "/signup", "/forgot-password", "/reset-password"];
+const PUBLIC_ROUTES = ["/", LOGIN_URL, "/signup", "/forgot-password", "/reset-password", "/account-deleted"];
 
 export default async function proxy(request: NextRequest) {
   if (isAuthConfigured()) {

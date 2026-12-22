@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { SleepSession } from "@/db/types";
-import { getOrCreateProfile, rememberTimezone } from "@/features/profile/profile";
+import { getOrCreateProfile } from "@/features/profile/profile";
 import { requireUser } from "@/lib/auth/session";
 import { getDataApi } from "@/lib/data-api/client";
 import type { ChangeOutcome } from "@/lib/http/respond";
@@ -98,8 +98,7 @@ export async function createSession(input: ValidSleepInput): Promise<ChangeOutco
   const parsed = toRow(input);
   if (!parsed.ok) return parsed;
   // Sleep rows reference the profile, which may not exist before the first save.
-  const profile = await getOrCreateProfile();
-  if (!profile.timezone) await rememberTimezone(input.timezone);
+  await getOrCreateProfile();
   const table = await sleepSessions();
   const { error } = await table.insert(parsed.row);
   if (error) return toFailure(error, parsed.row);

@@ -5,9 +5,11 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { getAuth, isAuthConfigured } from "@/lib/auth/server";
+import { requireUser } from "@/lib/auth/session";
+import { getDataApi } from "@/lib/data-api/client";
 
-import { describeAuthError, NOT_CONFIGURED } from "./messages";
-import { forgotPasswordSchema, loginSchema, resetPasswordSchema, signupSchema } from "./schema";
+import { describeAuthError, isWrongPassword, NOT_CONFIGURED } from "./messages";
+import { changePasswordSchema, deleteAccountSchema, forgotPasswordSchema, loginSchema, resetPasswordSchema, signupSchema } from "./schema";
 
 export type AuthFormState = {
   status: "idle" | "error" | "done";
@@ -86,12 +88,46 @@ export async function resetPassword(_: AuthFormState, formData: FormData): Promi
   });
 }
 
-export async function logOut() {
-  if (isAuthConfigured()) await getAuth().signOut();
-  // Neon clears these too, but logging out must work here even if Neon is down.
+/** Signed-in people only: the current password is asked for again, and wrong ones are named on their field. */
+export async function changePassword(_: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  return withValidForm(changePasswordSchema, formData, async (input) => {
+    await requireUser();
+    const { error } = await getAuth().changePassword({ ...input, revokeOtherSessions: true });
+    if (error) return isWrongPassword(error) ? wrongPassword(formData, "currentPassword") : failure(formData, { message: describeAuthError(error) });
+    return { status: "done", message: "Your password is changed." };
+  });
+}
+
+/** Removes the login and every row that belongs to it, in one database transaction. */
+export async function deleteAccount(_: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  return withValidForm(deleteAccountSchema, formData, async ({ password }) => {
+    const { email } = await requireUser();
+    // Logging in again is how Neon checks a password. An unlocked laptop isn't enough to delete everything.
+    const { error } = await getAuth().signIn.email({ email, password });
+    if (error) return isWrongPassword(error) ? wrongPassword(formData, "password") : failure(formData, { message: describeAuthError(error) });
+
+    const { error: failed } = await getDataApi().rpc("delete_account");
+    if (failed) {
+      console.error(`Could not delete the account (${failed.code})`);
+      return failure(formData, { message: "Your account couldn't be deleted, and nothing was removed. Try again in a moment." });
+    }
+    await clearAuthCookies();
+    redirect("/account-deleted");
+  });
+}
+
+const wrongPassword = (formData: FormData, field: string) => failure(formData, { fieldErrors: { [field]: ["That isn't your current password."] } });
+
+async function clearAuthCookies() {
   const store = await cookies();
   for (const { name } of store.getAll()) {
     if (name.startsWith(AUTH_COOKIE_PREFIX)) store.set(name, "", { path: "/", maxAge: 0, secure: true, httpOnly: true });
   }
+}
+
+export async function logOut() {
+  if (isAuthConfigured()) await getAuth().signOut();
+  // Neon clears these too, but logging out must work here even if Neon is down.
+  await clearAuthCookies();
   redirect("/login");
 }

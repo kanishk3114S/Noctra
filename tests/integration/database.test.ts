@@ -20,9 +20,12 @@ const SIMULATED_NEON = `
   create function auth.user_id() returns text language sql stable
     as $$ select nullif(current_setting('request.jwt.claims', true), '')::json->>'sub' $$;
   grant usage on schema auth to authenticated, anonymous;
+  create schema neon_auth;
+  create table neon_auth."user" (id uuid primary key);
   -- The most permissive setup, to show the migration locks it down by itself.
   grant usage on schema public to authenticated, anonymous;
   alter default privileges in schema public grant all on tables to authenticated, anonymous;
+  alter default privileges in schema public grant execute on functions to authenticated, anonymous;
 `;
 
 const NIGHT = `insert into sleep_sessions (sleep_date, start_at, end_at, timezone, session_type)`;
@@ -151,4 +154,27 @@ it("updates updated_at, and removes everything with the profile", async () => {
     expect((await db.query(`select 1 from ${table} where ${owner} = '${ALICE}'`)).rows, table).toHaveLength(0);
   }
   expect((await db.query("select 1 from profiles")).rows).toHaveLength(1);
+});
+
+describe("account deletion", () => {
+  const logins = async () => (await db.query<{ id: string }>('select id from neon_auth."user" order by id')).rows.map(({ id }) => id);
+
+  beforeEach(async () => {
+    await db.exec(`truncate neon_auth."user"; insert into neon_auth."user" values ('${ALICE}'), ('${BOB}')`);
+    for (const user of [ALICE, BOB]) await as(user, `${NIGHT} values ('2026-12-22', '2026-12-21T23:30Z', '2026-12-22T07:30Z', 'UTC', 'main')`);
+  });
+
+  it("removes the caller's login and rows, and nobody else's", async () => {
+    await as(ALICE, "select delete_account()");
+    expect(await logins()).toEqual([BOB]);
+    expect((await db.query("select id from profiles")).rows).toEqual([{ id: BOB }]);
+    expect((await db.query("select user_id from sleep_sessions")).rows).toEqual([{ user_id: BOB }]);
+  });
+
+  it("refuses anyone without a user, and never opens the login table itself", async () => {
+    await expect(as(null, "select delete_account()")).rejects.toThrow(/No signed-in user/);
+    await expect(as(ALICE, "select delete_account()", "anonymous")).rejects.toThrow(/permission denied/);
+    await expect(as(ALICE, 'delete from neon_auth."user"')).rejects.toThrow(/permission denied/);
+    expect(await logins()).toEqual([ALICE, BOB]);
+  });
 });

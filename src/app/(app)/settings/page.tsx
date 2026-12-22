@@ -1,88 +1,70 @@
 import type { Metadata } from "next";
-import { unstable_rethrow } from "next/navigation";
 import { Suspense } from "react";
 
 import { PageHeader } from "@/components/layout/page-header";
 import { Panel, PanelHeader, PanelTitle } from "@/components/shared/panel";
+import { RegionError, RegionLoading } from "@/components/shared/region-state";
 import { Button } from "@/components/ui/button";
-import type { Profile } from "@/db/types";
 import { logOut } from "@/features/auth/actions";
 import { getOrCreateProfile } from "@/features/profile/profile";
-import { formatDuration } from "@/features/sleep/night";
+import { ChangePassword } from "@/features/settings/change-password";
+import { DeleteAccount } from "@/features/settings/delete-account";
+import { PreferencesForm } from "@/features/settings/preferences-form";
+import { attempt } from "@/lib/attempt";
 import { requireUser } from "@/lib/auth/session";
 
 export const metadata: Metadata = { title: "Settings" };
-
-type Row = { name: string; value: string };
 
 export default function SettingsPage() {
   return (
     <>
       <PageHeader title="Settings" />
-      <div className="flex max-w-2xl flex-col gap-4">
-        <Panel>
-          <PanelHeader>
-            <PanelTitle>Account</PanelTitle>
-          </PanelHeader>
-          <Suspense fallback={<Rows rows={[{ name: "Email", value: "Loading" }]} />}>
-            <AccountRows />
-          </Suspense>
-          <form action={logOut} className="border-t pt-4">
-            <Button type="submit" variant="secondary">
-              Log out
-            </Button>
-          </form>
-        </Panel>
-        <Panel>
-          <PanelHeader>
-            <PanelTitle>Preferences</PanelTitle>
-          </PanelHeader>
-          <Suspense fallback={<Rows rows={[{ name: "Sleep target", value: "Loading" }]} />}>
-            <PreferenceRows />
-          </Suspense>
-        </Panel>
+      <div className="flex max-w-2xl flex-col gap-8">
+        <Suspense fallback={<RegionLoading label="your preferences" className="h-[30rem]" />}>
+          <Preferences />
+        </Suspense>
+        <Suspense fallback={<RegionLoading label="your account" className="h-80" />}>
+          <Account />
+        </Suspense>
       </div>
     </>
   );
 }
 
-async function AccountRows() {
-  const { email } = await requireUser();
-  return <Rows rows={[{ name: "Email", value: email }]} />;
-}
-
-async function PreferenceRows() {
-  let profile: Profile;
-  try {
-    profile = await getOrCreateProfile();
-  } catch (error) {
-    unstable_rethrow(error);
-    console.error(error);
-    // Contained here so the account panel, and logging out, keep working.
-    return <p className="type-body text-muted-foreground">Your preferences couldn&apos;t load. Reload the page to try again.</p>;
-  }
+/** Fails on its own, so logging out and deleting the account keep working. */
+async function Preferences() {
+  const profile = await attempt(getOrCreateProfile);
+  if (!profile) return <RegionError title="Your preferences couldn't load" />;
   return (
-    <Rows
-      rows={[
-        { name: "Name", value: profile.display_name },
-        { name: "Sleep target", value: formatDuration(profile.sleep_target_minutes) },
-        { name: "Timezone", value: profile.timezone?.replaceAll("_", " ") ?? "Set when you first log sleep" },
-        { name: "Week starts on", value: "Sunday" },
-        { name: "Theme", value: "Midnight" },
-      ]}
-    />
+    <Panel aria-labelledby="preferences-title">
+      <PanelHeader>
+        <PanelTitle id="preferences-title">Preferences</PanelTitle>
+      </PanelHeader>
+      <PreferencesForm initial={{ name: profile.display_name, sleepTarget: profile.sleep_target_minutes, timezone: profile.timezone }} />
+    </Panel>
   );
 }
 
-function Rows({ rows }: { rows: Row[] }) {
+async function Account() {
+  const { email } = await requireUser();
   return (
-    <dl>
-      {rows.map(({ name, value }) => (
-        <div key={name} className="type-body flex items-center justify-between gap-4 border-t py-3">
-          <dt className="shrink-0 text-muted-foreground">{name}</dt>
-          <dd className="min-w-0 truncate">{value}</dd>
-        </div>
-      ))}
-    </dl>
+    <Panel aria-labelledby="account-title">
+      <PanelHeader>
+        <PanelTitle id="account-title">Account</PanelTitle>
+        <p className="type-body min-w-0 wrap-anywhere text-muted-foreground">{email}</p>
+      </PanelHeader>
+      <div className="flex flex-wrap gap-3 border-t py-5">
+        <ChangePassword />
+        <form action={logOut}>
+          <Button type="submit" variant="secondary">
+            Log out
+          </Button>
+        </form>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t pt-5">
+        <p className="type-body max-w-sm text-pretty text-muted-foreground">Deleting your account removes your login and everything you recorded.</p>
+        <DeleteAccount email={email} />
+      </div>
+    </Panel>
   );
 }
