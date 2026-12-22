@@ -6,6 +6,8 @@
 
 A sleep and personal goal tracker. Log when you slept, and each night lights one tile of your year.
 
+**[Open NOCTRA](https://noctra-opal.vercel.app)**
+
 ![The NOCTRA landing page: a moon built from one tile per night](docs/images/landing.webp)
 
 </div>
@@ -17,12 +19,18 @@ A sleep and personal goal tracker. Log when you slept, and each night lights one
 - **Read the calendar.** Year, month and week views. Pick any day to add, edit or delete what you slept.
 - **Track goals beside your sleep.** Done or not, time spent, or a count. Each goal has its own colour, calendar and streaks, and today takes one tap.
 - **Know your numbers.** Average sleep, how often you met your target, total hours and your best streak, all worked out from what you recorded.
+- **Spot the pattern.** Insights charts when you sleep and for how long, over any dates you choose, with your goals beside it. Download everything as CSV.
+- **Light or dark.** Follow your device or choose a theme. The moon, calendars and goal colours change with it.
 
 ![The overview: the year as a moon, the latest night and the year's figures](docs/images/overview.webp)
+
+![The same overview in the light theme](docs/images/overview-light.webp)
 
 ![The sleep calendar, showing a full year](docs/images/calendar-year.webp)
 
 ![A reading goal with its streaks and its own calendar](docs/images/goal.webp)
+
+![Insights: the figures for 30 days and a chart of when you sleep](docs/images/insights.webp)
 
 | Month view | Logging a night |
 |---|---|
@@ -38,18 +46,7 @@ A sleep and personal goal tracker. Log when you slept, and each night lights one
 
 ## Status
 
-NOCTRA is in active development and isn't deployed yet.
-
-| Area | State |
-|---|---|
-| Landing page and design system | Done |
-| Accounts: sign up, log in, password reset | Done |
-| Sleep logging and history | Done |
-| Sleep calendar: year, month, week | Done |
-| Goals, each with its own calendar | Done |
-| Insights: charts, date ranges, goals beside sleep, CSV export | Done |
-| Editable settings and account deletion | Done |
-| Deployment | Planned |
+NOCTRA is live at [noctra-opal.vercel.app](https://noctra-opal.vercel.app). Everything described above works today. Password emails still come from Neon's shared address; a custom one needs its own domain.
 
 The full specification is in [PRD.md](PRD.md).
 
@@ -61,7 +58,8 @@ The full specification is in [PRD.md](PRD.md).
 | Interface | Tailwind CSS 4, Radix UI, Lucide |
 | Data | Neon Postgres, Neon Data API, Drizzle for schema and migrations |
 | Accounts | Neon Managed Better Auth |
-| Checks | Zod, Vitest, PGlite |
+| Hosting | Vercel, in the same region as the database |
+| Checks | Zod, Vitest, PGlite, GitHub Actions |
 
 ## How your data stays yours
 
@@ -104,6 +102,7 @@ Copy `.env.example` to `.env.local` and fill it in. Git ignores `.env.local`; ke
 | `NEON_AUTH_BASE_URL` | Auth URL from the Neon Console |
 | `NEON_AUTH_COOKIE_SECRET` | Your own random value, at least 32 characters |
 | `NEON_DATA_API_URL` | Data API URL, ending in `/rest/v1` |
+| `NEXT_PUBLIC_SITE_URL` | Optional. The public address, for link previews and the sitemap |
 
 **4. Create the tables and start**
 
@@ -113,6 +112,14 @@ npm run dev
 ```
 
 Refresh the Data API schema cache in the Neon Console after a migration, then open http://localhost:3000.
+
+## Deploy your own
+
+1. **Database.** On your production Neon branch, turn on Auth and the Data API, run `npm run db:migrate` against it, then refresh the Data API schema cache.
+2. **Vercel.** Import the repository and add `NEON_AUTH_BASE_URL`, `NEON_AUTH_COOKIE_SECRET`, `NEON_DATA_API_URL` and `NEXT_PUBLIC_SITE_URL` for Production. Never add `DATABASE_URL`: the app doesn't need it, and it bypasses the access rules.
+3. **Address.** Add your site's address to the trusted domains in Neon Auth, and turn off localhost for that branch.
+
+After that, every push to `main` goes live. GitHub Actions runs lint, types, tests and a build on each push and pull request.
 
 ## Commands
 
@@ -132,7 +139,7 @@ Refresh the Data API schema cache in the Neon Console after a migration, then op
 ```text
 src/
   app/          Pages and API routes
-  features/     Sleep, goals, moon, landing page, accounts, profile
+  features/     Sleep, goals, insights, moon, landing page, accounts, settings
   components/   Shared pieces, including the calendar
   lib/          Dates, time zones, auth and data clients
   db/           Database schema
