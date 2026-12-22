@@ -1,9 +1,9 @@
 import type { NextRequest } from "next/server";
 
-import { respondToRead } from "@/features/sleep/respond";
 import { listSleepDays } from "@/features/sleep/sessions";
 import { yearWithEdges } from "@/features/sleep/days";
 import { isCalendarDate } from "@/lib/dates/local-date";
+import { respondToRead } from "@/lib/http/respond";
 
 /** Total sleep per date for one year, and the few days its first and last week share with its neighbours. */
 export function GET(request: NextRequest) {

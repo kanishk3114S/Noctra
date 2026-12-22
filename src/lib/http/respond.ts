@@ -4,19 +4,22 @@ import { unstable_rethrow } from "next/navigation";
 import { z } from "zod";
 
 import { getSessionUser } from "@/lib/auth/session";
-import { SIGNED_OUT, UNREACHABLE } from "@/lib/http/messages";
-import { isSameOrigin } from "@/lib/http/same-origin";
 
-import { sleepInputSchema, type ValidSleepInput } from "./schema";
-import type { SaveResult } from "./sessions";
+import { SIGNED_OUT, UNREACHABLE } from "./messages";
+import { isSameOrigin } from "./same-origin";
+
+/** How a change ended. Anything unexpected is thrown instead. */
+export type ChangeOutcome = { ok: true } | { ok: false; status: 400 | 404 | 409; message: string; field?: string };
+
+export const NOT_FOUND: ChangeOutcome = { ok: false, status: 404, message: "There is no such entry." };
 
 /** What the form gets back when something is wrong. */
-export type SaveFailure = { message: string; field?: string };
+type Failure = { message: string; field?: string };
 
-const fail = (status: number, body: SaveFailure) => Response.json(body, { status });
+const fail = (status: number, body: Failure) => Response.json(body, { status });
 
 /** Checks every change the same way: our own page, a signed-in person, and a contained failure. */
-export async function respondToChange(request: Request, change: () => Promise<SaveResult>): Promise<Response> {
+export async function respondToChange(request: Request, change: () => Promise<ChangeOutcome>): Promise<Response> {
   if (!isSameOrigin(request)) return fail(403, { message: "This request didn't come from NOCTRA." });
   try {
     if (!(await getSessionUser())) return fail(401, { message: SIGNED_OUT });
@@ -44,15 +47,15 @@ export async function respondToRead(isValid: boolean, problem: string, load: () 
 }
 
 /** Reads and validates the body before `save` sees it. */
-export async function withSleepInput(request: Request, save: (input: ValidSleepInput) => Promise<SaveResult>): Promise<SaveResult> {
+export async function withInput<Schema extends z.ZodType>(schema: Schema, request: Request, save: (input: z.output<Schema>) => Promise<ChangeOutcome>): Promise<ChangeOutcome> {
   const body: unknown = await request.json().catch(() => null);
-  const parsed = sleepInputSchema.safeParse(body);
+  const parsed = schema.safeParse(body);
   if (parsed.success) return save(parsed.data);
   const [issue] = parsed.error.issues;
-  const field = issue.path[0];
-  return { ok: false, status: 400, message: issue.message, field: typeof field === "string" ? field : undefined };
+  const field = issue?.path[0];
+  return { ok: false, status: 400, message: issue?.message ?? "Check what you entered.", field: typeof field === "string" ? field : undefined };
 }
 
 const idSchema = z.uuid();
 
-export const isSessionId = (id: string) => idSchema.safeParse(id).success;
+export const isRowId = (id: string) => idSchema.safeParse(id).success;

@@ -1,8 +1,9 @@
 import type { NextRequest } from "next/server";
 
-import { respondToChange, respondToRead, withSleepInput } from "@/features/sleep/respond";
+import { sleepInputSchema } from "@/features/sleep/schema";
 import { createSession, listSessionsOn } from "@/features/sleep/sessions";
 import { isCalendarDate } from "@/lib/dates/local-date";
+import { respondToChange, respondToRead, withInput } from "@/lib/http/respond";
 
 /** Every sleep that counts toward one date, earliest first. */
 export function GET(request: NextRequest) {
@@ -11,5 +12,5 @@ export function GET(request: NextRequest) {
 }
 
 export function POST(request: Request) {
-  return respondToChange(request, () => withSleepInput(request, createSession));
+  return respondToChange(request, () => withInput(sleepInputSchema, request, createSession));
 }

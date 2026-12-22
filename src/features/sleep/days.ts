@@ -1,6 +1,7 @@
 import { type HeatLevel, heatLevel } from "@/components/heatmap/heat-level";
 import type { Period } from "@/lib/dates/calendar-period";
 import { addDays } from "@/lib/dates/local-date";
+import { longestRun } from "@/lib/dates/streaks";
 import { buildYearGrid, DAYS_PER_WEEK } from "@/lib/dates/year-grid";
 
 /** A year plus the days its first and last week share with the years beside it. */
@@ -53,18 +54,9 @@ export function summarizeDurations(durations: readonly number[], targetMinutes: 
   };
 }
 
-/** The most calendar days in a row that reached the target. A day without a record ends a streak. */
-export function bestStreak(days: readonly SleepDay[], targetMinutes: number): number {
-  const reached = new Set(days.filter(({ minutes }) => minutes >= targetMinutes).map(({ date }) => date));
-  let best = 0;
-  for (const first of reached) {
-    if (reached.has(addDays(first, -1))) continue;
-    let length = 1;
-    while (reached.has(addDays(first, length))) length++;
-    best = Math.max(best, length);
-  }
-  return best;
-}
+/** The most days in a row that reached the target, PRD 5.2. */
+export const bestStreak = (days: readonly SleepDay[], targetMinutes: number) =>
+  longestRun(new Set(days.filter(({ minutes }) => minutes >= targetMinutes).map(({ date }) => date)));
 
 export type YearDay = { date: string; minutes: number | null; level: HeatLevel };
 

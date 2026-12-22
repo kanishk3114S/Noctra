@@ -4,6 +4,7 @@ import type { SleepSession } from "@/db/types";
 import { getOrCreateProfile, rememberTimezone } from "@/features/profile/profile";
 import { requireUser } from "@/lib/auth/session";
 import { getDataApi } from "@/lib/data-api/client";
+import type { ChangeOutcome } from "@/lib/http/respond";
 
 import { type SleepDay, totalByDay } from "./days";
 import { describeSession } from "./describe-session";
@@ -14,9 +15,7 @@ const OVERLAP = "23P01";
 const CHECK_VIOLATION = "23514";
 const PAGE_SIZE = 1000;
 
-export type SaveResult = { ok: true } | { ok: false; status: 400 | 404 | 409; message: string; field?: string };
-
-const GONE: SaveResult = { ok: false, status: 404, message: "This sleep was already deleted. Reload the page to see the latest." };
+const GONE: ChangeOutcome = { ok: false, status: 404, message: "This sleep was already deleted. Reload the page to see the latest." };
 
 /** Row Level Security limits every query here to the signed-in user's rows. */
 async function sleepSessions() {
@@ -61,7 +60,7 @@ export async function listSleepDays(from: string, to?: string): Promise<SleepDay
 
 type Row = Pick<SleepSession, "sleep_date" | "start_at" | "end_at" | "timezone" | "session_type" | "quality" | "note">;
 
-function toRow(input: ValidSleepInput): { ok: true; row: Row } | Extract<SaveResult, { ok: false }> {
+function toRow(input: ValidSleepInput): { ok: true; row: Row } | Extract<ChangeOutcome, { ok: false }> {
   const times = resolveSession(input, new Date());
   if (!times.ok) return { ok: false, status: 400, message: times.message, field: times.field };
   return {
@@ -79,7 +78,7 @@ function toRow(input: ValidSleepInput): { ok: true; row: Row } | Extract<SaveRes
 }
 
 /** Names the entry that is in the way, so the person knows which one to fix. */
-async function describeOverlap(row: Row, ownId?: string): Promise<SaveResult> {
+async function describeOverlap(row: Row, ownId?: string): Promise<ChangeOutcome> {
   const table = await sleepSessions();
   let query = table.select("*").lt("start_at", row.end_at).gt("end_at", row.start_at);
   if (ownId) query = query.neq("id", ownId);
@@ -89,13 +88,13 @@ async function describeOverlap(row: Row, ownId?: string): Promise<SaveResult> {
   return { ok: false, status: 409, message: `This overlaps ${which}. Change these times, or edit that entry first.` };
 }
 
-async function toFailure(error: { code: string }, row: Row, ownId?: string): Promise<SaveResult> {
+async function toFailure(error: { code: string }, row: Row, ownId?: string): Promise<ChangeOutcome> {
   if (error.code === OVERLAP) return describeOverlap(row, ownId);
   if (error.code === CHECK_VIOLATION) return { ok: false, status: 400, message: "The database didn't accept these times. Check the date, both times and the timezone." };
   throw new Error(`Could not save sleep (${error.code})`);
 }
 
-export async function createSession(input: ValidSleepInput): Promise<SaveResult> {
+export async function createSession(input: ValidSleepInput): Promise<ChangeOutcome> {
   const parsed = toRow(input);
   if (!parsed.ok) return parsed;
   // Sleep rows reference the profile, which may not exist before the first save.
@@ -107,7 +106,7 @@ export async function createSession(input: ValidSleepInput): Promise<SaveResult>
   return { ok: true };
 }
 
-export async function updateSession(id: string, input: ValidSleepInput): Promise<SaveResult> {
+export async function updateSession(id: string, input: ValidSleepInput): Promise<ChangeOutcome> {
   const parsed = toRow(input);
   if (!parsed.ok) return parsed;
   const table = await sleepSessions();
@@ -116,7 +115,7 @@ export async function updateSession(id: string, input: ValidSleepInput): Promise
   return data.length === 0 ? GONE : { ok: true };
 }
 
-export async function deleteSession(id: string): Promise<SaveResult> {
+export async function deleteSession(id: string): Promise<ChangeOutcome> {
   const table = await sleepSessions();
   const { data, error } = await table.delete().eq("id", id).select("id");
   if (error) throw new Error(`Could not delete sleep (${error.code})`);

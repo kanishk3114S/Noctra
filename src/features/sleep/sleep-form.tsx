@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { formatIsoDate } from "@/lib/dates/local-date";
 import { formatClock, MINUTES_PER_HOUR } from "@/lib/dates/minutes";
 import { type LocalTime, toLocalTime } from "@/lib/dates/time-zone";
+import { type ChangeResult, sendChange } from "@/lib/http/send-change";
 import { cn } from "@/lib/utils";
 
 import { formatDuration, toAxisSpan } from "./night";
@@ -17,7 +18,6 @@ import { NightAxis } from "./night-axis";
 import { NOTE_MAX } from "./note";
 import { QUALITY_LABELS } from "./quality";
 import { resolveSession } from "./resolve-session";
-import { type ChangeResult, sendChange } from "./send-change";
 import type { SleepValues } from "./sleep-values";
 
 /** Longer than this is usually a mixed-up AM and PM. Allowed, but worth a second look. */
@@ -73,7 +73,7 @@ export function SleepForm({ sessionId, initial, onDone }: SleepFormProps) {
       return;
     }
     startSaving(async () => {
-      const result = await sendChange(sessionId ? { method: "PATCH", id: sessionId, values } : { method: "POST", values });
+      const result = await (sessionId ? sendChange("PATCH", `/api/sleep-sessions/${sessionId}`, values) : sendChange("POST", "/api/sleep-sessions", values));
       if (!result.ok) {
         setFailure(result);
         return;

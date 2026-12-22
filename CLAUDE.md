@@ -8,10 +8,10 @@ A premium sleep and personal goal tracker. Next.js App Router, strict TypeScript
 
 ## Current phase
 
-Done: landing page, design system, app shell, empty app screens, authentication, database schema with migrations and RLS, sleep logging (add, edit, delete, history, dashboard), the heatmap engine (year, month, week, day dialog). Not built yet: goals (next), analytics. Work on them only when asked, one vertical slice at a time.
+Done: landing page, design system, app shell, empty app screens, authentication, database schema with migrations and RLS, sleep logging (add, edit, delete, history, dashboard), the heatmap engine (year, month, week, day dialog), goals (create, log, archive, delete, streaks, a calendar each). Not built yet: analytics (next), editable settings, deployment. Work on them only when asked, one vertical slice at a time.
 
 - `/` is the public landing page. It is static; only the moon, the example week and the goal demo run in the browser.
-- Example data (`example-year.ts`, `example-week.ts`, the goal demo) is always labelled as an example on screen. Insights and Goals swap it for real data once that exists.
+- Example data (`example-year.ts`, `example-week.ts`, the goal demo) is always labelled as an example on screen. Insights swaps it for real data once that exists.
 - `src/proxy.ts` protects every route that is not in its public list. Call `requireUser()` as well wherever user data is read or written.
 - Without the Neon values in `.env.local`, app routes redirect to `/login`, which says sign-in is not set up.
 
@@ -68,6 +68,7 @@ These are developer tools. None of them ship in the app bundle.
 One night lights one tile. A year is a moon of tiles; laid flat, it is the heatmap. Tokens live in `src/app/globals.css`; never hardcode a colour, font or shadow in a component.
 
 - **Colour has a job.** Moonlight (`primary`) is sleep, the main action and the current selection. Blue (`bedtime`) is falling asleep. Apricot (`waking`) is waking up, and today. `heat-0` to `heat-5` is share of target. Everything else is neutral.
+- **Goals bring their own hue.** `data-goal-color` repaints `heat-1` to `heat-5` for whatever is inside it. Add a colour there and in `GOAL_COLORS`, clear of bedtime blue and waking apricot.
 - **Not recorded is hollow or `hatched`.** Never use hatching as decoration.
 - **Signatures:** the moon (`features/moon`) for a year, the night axis (`features/sleep/night-axis.tsx`) for one night, 6 PM to noon. Reuse them; don't draw new ones.
 - `data-sky` repaints a section. That element must also set `bg-background text-foreground`.
@@ -96,7 +97,8 @@ One night lights one tile. A year is a moon of tiles; laid flat, it is the heatm
 - Store real timestamps plus the IANA timezone. Never compute a saved duration from clock times; `minutesBetween` is for the preview only.
 - The server does not know the user's local date. Use `useLocalToday` in the browser. `profiles.timezone` is null until the first saved sleep.
 - `resolveSession` is the one rule for turning typed times into timestamps; the form and the API both call it. `src/lib/dates/time-zone.ts` does the timezone maths.
-- Changes go through Route Handlers wrapped in `respondToChange` (origin, session, error handling). Pages read through `src/features/sleep/sessions.ts`, wrapped in `attempt` so one failed region never breaks the page. The browser reads only what a page can't know up front (an older year, one day) with `useJson`.
+- Changes go through Route Handlers wrapped in `respondToChange` (origin, session, error handling). Pages read through `sleep/sessions.ts` and `goals/goals.ts`, wrapped in `attempt` so one failed region never breaks the page. The browser reads only what a page can't know up front (an older year, one day) with `useJson`.
+- A goal's `tracking_type` never changes: recorded values would lose their meaning. Durations are whole minutes, done or not is 1 or 0. `amountProblem` is the one rule for what a goal can hold.
 - User data goes through `getDataApi()`, which sends the user's JWT so RLS applies. `DATABASE_URL*` is the owner role, bypasses RLS, and is for migrations only: never import it into `src/`.
 - Refresh the Data API schema cache in the Neon Console after a migration.
 - Every user-owned table has Row Level Security for select, insert, update and delete. Never trust a user ID sent by the browser. Validate every API input with Zod.

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Suspense } from "react";
 
 type NavLinkProps = {
   href: string;
@@ -11,13 +12,18 @@ type NavLinkProps = {
 };
 
 /** A link that marks itself with aria-current on its own route and below it. */
-export function NavLink({ href, className, title, children }: NavLinkProps) {
-  const pathname = usePathname();
-  const isActive = pathname === href || pathname.startsWith(`${href}/`);
-
+export function NavLink(props: NavLinkProps) {
+  // Pages with an ID in their address don't know it while prerendering, so the
+  // plain link stands in until they do.
   return (
-    <Link href={href} className={className} title={title} aria-current={isActive ? "page" : undefined}>
-      {children}
-    </Link>
+    <Suspense fallback={<Link {...props} />}>
+      <CurrentLink {...props} />
+    </Suspense>
   );
+}
+
+function CurrentLink(props: NavLinkProps) {
+  const pathname = usePathname();
+  const isActive = pathname === props.href || pathname.startsWith(`${props.href}/`);
+  return <Link {...props} aria-current={isActive ? "page" : undefined} />;
 }

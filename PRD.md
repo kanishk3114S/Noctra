@@ -1,6 +1,6 @@
 # NOCTRA — Product Requirements Document
 
-**Version:** 1.5  
+**Version:** 1.6  
 **Date:** December 22, 2026  
 **Status:** Ready for implementation  
 **Product:** Full-stack sleep and personal goal tracking platform  
@@ -444,6 +444,14 @@ Users can:
 - Delete goals.
 
 Archiving must preserve historical records.
+
+Rules:
+
+- The tracking type is chosen once. Changing it would give every recorded day another meaning.
+- Heatmaps, percentages and streaks use the current target, so a new target also applies to past days.
+- An account holds up to 100 goals, archived ones included.
+- The current streak survives until today is recorded as a miss, because there is still time to reach the target. A day without a record ends a streak.
+- Completion percentage is the share of recorded days that met the target.
 
 ### 8.5 Missing versus Incomplete
 
@@ -1348,13 +1356,14 @@ A client sends the waking date, both clock times and the timezone. The server wo
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| GET | `/api/goals` | Get goals |
 | POST | `/api/goals` | Create goal |
-| PATCH | `/api/goals/[id]` | Update goal |
+| PATCH | `/api/goals/[id]` | Update goal, or archive and restore it with `archived` |
 | DELETE | `/api/goals/[id]` | Delete goal |
-| GET | `/api/goals/[id]/entries` | Get progress |
+| GET | `/api/goals/[id]/entries/[date]` | One day with its note |
 | PUT | `/api/goals/[id]/entries/[date]` | Upsert daily progress |
 | DELETE | `/api/goals/[id]/entries/[date]` | Delete progress |
+
+The goal pages read goals and their recorded days on the server. Progress sent without a note keeps the note already there.
 
 All APIs must:
 

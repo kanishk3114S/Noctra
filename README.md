@@ -15,11 +15,14 @@ A sleep and personal goal tracker. Log when you slept, and each night lights one
 - **Log a night or a nap.** Pick when you fell asleep and woke up, how it felt, and a note. Nights that cross midnight, clock changes and time zones are handled for you.
 - **See your year as a moon.** One tile per day, brighter the closer you came to your target. Drag to turn it.
 - **Read the calendar.** Year, month and week views. Pick any day to add, edit or delete what you slept.
+- **Track goals beside your sleep.** Done or not, time spent, or a count. Each goal has its own colour, calendar and streaks, and today takes one tap.
 - **Know your numbers.** Average sleep, how often you met your target, total hours and your best streak, all worked out from what you recorded.
 
 ![The overview: the year as a moon, the latest night and the year's figures](docs/images/overview.webp)
 
 ![The sleep calendar, showing a full year](docs/images/calendar-year.webp)
+
+![A reading goal with its streaks and its own calendar](docs/images/goal.webp)
 
 | Month view | Logging a night |
 |---|---|
@@ -43,8 +46,8 @@ NOCTRA is in active development and isn't deployed yet.
 | Accounts: sign up, log in, password reset | Done |
 | Sleep logging and history | Done |
 | Sleep calendar: year, month, week | Done |
-| Goals, each with its own calendar | Next. The database tables are ready |
-| Insights: charts, date ranges, CSV export | Planned. The page shows a labelled example week |
+| Goals, each with its own calendar | Done |
+| Insights: charts, date ranges, CSV export | Next. The page shows a labelled example week |
 | Editable settings and account deletion | Planned |
 | Deployment | Planned |
 
@@ -72,7 +75,7 @@ flowchart LR
 - The database itself decides who sees a row. Every table with user data has Row Level Security for reading, adding, changing and deleting.
 - The app never uses the database owner's password. That is for migrations and tests only.
 - The browser never receives a database credential, and a user ID sent by the browser is never trusted.
-- The tests include one user trying to read, change and delete another user's sleep, and failing.
+- The tests include one user trying to read, change and delete another user's sleep and goals, and failing.
 
 ## Run it yourself
 

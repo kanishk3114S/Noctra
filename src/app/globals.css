@@ -74,6 +74,35 @@
   --text-on-accent: oklch(0.96 0.015 228);
 }
 
+/* Each goal repaints the same heat scale in its own hue. Lightness stays put, so
+   text on a cell is as readable as it is for sleep. Hues keep clear of bedtime
+   blue and waking apricot. */
+[data-goal-color="moss"] {
+  --goal-hue: 150;
+}
+[data-goal-color="lichen"] {
+  --goal-hue: 118;
+}
+[data-goal-color="sea"] {
+  --goal-hue: 195;
+}
+[data-goal-color="iris"] {
+  --goal-hue: 285;
+}
+[data-goal-color="heather"] {
+  --goal-hue: 325;
+}
+[data-goal-color="rose"] {
+  --goal-hue: 10;
+}
+[data-goal-color] {
+  --heat-1: oklch(0.38 0.045 var(--goal-hue));
+  --heat-2: oklch(0.51 0.07 var(--goal-hue));
+  --heat-3: oklch(0.7 0.085 var(--goal-hue));
+  --heat-4: oklch(0.83 0.085 var(--goal-hue));
+  --heat-5: oklch(0.94 0.055 var(--goal-hue));
+}
+
 /* Set before first paint by the inline script in the root layout. */
 [data-sidebar="collapsed"] {
   --sidebar-width: 68px;

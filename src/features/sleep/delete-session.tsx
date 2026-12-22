@@ -6,8 +6,7 @@ import { useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-
-import { sendChange } from "./send-change";
+import { sendChange } from "@/lib/http/send-change";
 
 /** Asks first: a deleted sleep can't be brought back. */
 export function DeleteSession({ id, description, onDeleted }: { id: string; description: string; onDeleted?: () => void }) {
@@ -19,7 +18,7 @@ export function DeleteSession({ id, description, onDeleted }: { id: string; desc
   function confirm() {
     if (isDeleting) return;
     startDeleting(async () => {
-      const result = await sendChange({ method: "DELETE", id });
+      const result = await sendChange("DELETE", `/api/sleep-sessions/${id}`);
       if (!result.ok) {
         setMessage(result.message);
         return;
