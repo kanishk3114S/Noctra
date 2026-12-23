@@ -12,6 +12,8 @@ import { plural } from "@/features/sleep/year-stats";
 import { formatIsoDate } from "@/lib/dates/local-date";
 import { sendChange } from "@/lib/http/send-change";
 
+import { SafetyActions } from "./safety-actions";
+
 const SHOWN = 3;
 
 /** What others wrote since you last looked, newest first. Gone once marked as read. */
@@ -46,6 +48,9 @@ export function NewComments({ comments, username }: { comments: readonly NewComm
                 <span className="text-muted-foreground">{comment.sleep_date ? ` on ${formatIsoDate(comment.sleep_date, { weekday: "long", month: "long", day: "numeric" })}` : " on your profile"}</span>
               </p>
               <p className="type-body line-clamp-3 text-pretty wrap-anywhere">{comment.body}</p>
+              <div className="flex gap-x-4">
+                <SafetyActions target={{ username: null, commentId: comment.id }} name={comment.author_name} look="text" />
+              </div>
             </div>
           </li>
         ))}

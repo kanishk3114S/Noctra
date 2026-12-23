@@ -583,6 +583,9 @@ Store:
 - Making a profile private hides everything at once, comments included. Turning it back on brings them back.
 - People can comment on a profile or on one sleep. The author and the profile's owner can delete a comment. One person can write 30 an hour.
 - New comments are shown on the owner's overview until marked as read.
+- Anyone can block a person from their profile or from a comment. It works both ways: neither finds the other or sees their comments, and what the blocked person wrote on the blocker's profile is hidden from everyone. They aren't told. Unblocking in settings brings everything back.
+- Anyone can report a profile or a comment with a reason. The report keeps a copy of what it said. One person can send 20 a day.
+- Moderators review reports at `/reports`: delete the comment, hide the profile, or dismiss. The owner of a hidden profile is told on their own profile, and can't comment on others until it is shown again.
 - Pictures are shrunk in the browser to a small JPEG, which also drops the location a phone stores in them, and are kept in Postgres.
 
 ## 12. Database Architecture
@@ -674,6 +677,14 @@ One small JPEG per person, with a new ID each time it changes, so a picture can 
 ### Table 6: comments
 
 Who wrote it, whose profile it is on, the sleep it is about (or none), the words and when.
+
+### Table 7: blocks
+
+Who blocked whom. Only the blocker can read or remove it.
+
+### Table 8: reports
+
+Who reported whom, whether it is a profile or a comment, what it said, the reason and the outcome. No request can touch this table, nor `moderators` and `hidden_profiles`; only the functions in `drizzle/0006_block_report.sql` do.
 
 ## 13. Security
 
@@ -1435,6 +1446,11 @@ The goal pages read goals and their recorded days on the server. Progress sent w
 | GET | `/api/people/[username]/sessions` | Their sleeps on one day |
 | GET, POST | `/api/people/[username]/comments` | Read or write comments |
 | DELETE | `/api/comments/[id]` | Delete a comment |
+| POST | `/api/blocks` | Block whoever a profile or comment belongs to |
+| DELETE | `/api/blocks/[id]` | Undo a block |
+| POST | `/api/reports` | Report a profile or comment |
+| PATCH | `/api/reports/[id]` | Decide on a report (moderators) |
+| DELETE | `/api/hidden-profiles/[id]` | Show a hidden profile again (moderators) |
 
 All APIs must:
 

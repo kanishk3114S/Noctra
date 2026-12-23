@@ -13,6 +13,10 @@ const ALICE = "11111111-1111-4111-8111-111111111111";
 const BOB = "22222222-2222-4222-8222-222222222222";
 /** Private to their owner, for every operation. */
 const TABLES = ["profiles", "sleep_sessions", "goals", "goal_entries", "avatars"];
+/** Written through a function only. */
+const READ_AND_REMOVE = ["blocks", "comments"];
+/** Reached through functions only. */
+const CLOSED = ["hidden_profiles", "moderators", "reports"];
 const JPEG = "/9j/4AAQSkZJRg==";
 
 const SIMULATED_NEON = `
@@ -58,13 +62,13 @@ beforeEach(async () => {
 });
 
 describe("row level security", () => {
-  it("is on for every table, and comments can only be read and removed", async () => {
+  it("is on for every table, with no more commands than each one needs", async () => {
     const { rows } = await db.query<{ relname: string; relrowsecurity: boolean; commands: string }>(`
       select c.relname, c.relrowsecurity, string_agg(p.cmd, ',' order by p.cmd) as commands
       from pg_class c left join pg_policies p on p.tablename = c.relname
       where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' group by 1, 2`);
-    expect(rows.map((row) => row.relname).sort()).toEqual([...TABLES, "comments"].sort());
-    for (const row of rows) expect(row).toMatchObject({ relrowsecurity: true, commands: row.relname === "comments" ? "DELETE,SELECT" : "DELETE,INSERT,SELECT,UPDATE" });
+    expect(rows.map((row) => row.relname).sort()).toEqual([...TABLES, ...READ_AND_REMOVE, ...CLOSED].sort());
+    for (const row of rows) expect(row).toMatchObject({ relrowsecurity: true, commands: CLOSED.includes(row.relname) ? null : READ_AND_REMOVE.includes(row.relname) ? "DELETE,SELECT" : "DELETE,INSERT,SELECT,UPDATE" });
   });
 
   it("takes the profile ID from the token and shows only that profile", async () => {
@@ -303,6 +307,158 @@ describe("community", () => {
     await say(BOB, "alice");
     await as(BOB, "delete from profiles");
     expect(await left()).toBe(0);
+  });
+});
+
+describe("blocking and reporting", () => {
+  const CAROL = "33333333-3333-4333-8333-333333333333";
+  type Row = Record<string, unknown>;
+  const call = async (user: string | null, sql: string) => (await as(user, `select * from ${sql}`)).rows;
+  const answer = async (user: string, sql: string) => Object.values((await call(user, sql))[0] ?? {})[0];
+  const say = (user: string, handle: string, session = "null") => answer(user, `add_comment('${handle}', ${session}, 'Go to bed')`);
+  const commentsOn = (user: string, handle: string) => call(user, `person_comments('${handle}', null, null)`);
+  const found = async (user: string) => (await call(user, "explore_people('', 0)")).map(({ username }: Row) => username).sort();
+  const moderate = (user: string) => db.exec(`insert into moderators values ('${user}')`);
+  const report = (user: string, target: string, reason = "abuse") => answer(user, `report_person(${target}, '${reason}', 'Look')`);
+
+  beforeEach(async () => {
+    await as(CAROL, "insert into profiles (display_name) values ('Carol')");
+    for (const [user, name] of [[ALICE, "alice"], [BOB, "bob"], [CAROL, "carol"]]) await as(user, `update profiles set username = '${name}', is_public = true, bio = 'About ${name}'`);
+  });
+
+  it("hides two people from each other, and only them, until the block is undone", async () => {
+    const { rows } = await as(ALICE, `${NIGHT} values ('2026-12-22', '2026-12-21T23:30Z', '2026-12-22T07:30Z', 'UTC', 'main') returning id`);
+    const night = `'${rows[0]?.id}'`;
+    const count = async (user: string) => (await call(user, "person_sessions('alice', '2027-01-01', 1)"))[0]?.comment_count;
+    await say(BOB, "alice", night);
+    for (const [writer, handle] of [[BOB, "alice"], [BOB, "carol"], [ALICE, "carol"], [CAROL, "alice"]]) expect(await say(writer, handle)).toBe("ok");
+    expect(await count(CAROL)).toBe(1);
+
+    expect(await answer(ALICE, "block_person('bob', null)")).toBe("ok");
+    expect(await answer(ALICE, "block_person('bob', null)")).toBe("gone");
+    for (const [one, other] of [[ALICE, "bob"], [BOB, "alice"]]) {
+      for (const read of [`person('${other}')`, `person_sleep_days('${other}', '2026-01-01', '2026-12-31')`, `person_sessions('${other}', '2027-01-01', 5)`, `person_goals('${other}')`, `person_comments('${other}', null, null)`])
+        expect(await call(one, read), read).toEqual([]);
+      expect(await say(one, other)).toBe("gone");
+      expect(await found(one)).not.toContain(other);
+    }
+    // On someone else's profile they don't meet either, while its owner sees both.
+    expect(await commentsOn(ALICE, "carol")).toMatchObject([{ author_name: "Alice", is_yours: true }]);
+    expect(await commentsOn(BOB, "carol")).toMatchObject([{ author_name: "Bob" }]);
+    expect(await commentsOn(CAROL, "carol")).toHaveLength(2);
+    // What Bob wrote to Alice is out of sight for everyone, and out of every count.
+    expect(await commentsOn(CAROL, "alice")).toMatchObject([{ author_name: "Carol" }]);
+    expect(await count(CAROL)).toBe(0);
+    expect(await call(ALICE, "my_new_comments()")).toMatchObject([{ author_name: "Carol" }]);
+    expect(await found(CAROL)).toEqual(["alice", "bob", "carol"]);
+
+    expect(await call(ALICE, "my_blocks()")).toMatchObject([{ name: "Bob", username: "bob" }]);
+    expect(await call(BOB, "my_blocks()")).toEqual([]);
+    expect((await as(BOB, "select 1 from blocks")).rows).toEqual([]);
+    expect((await as(BOB, "delete from blocks")).affectedRows).toBe(0);
+    expect((await as(ALICE, "delete from blocks")).affectedRows).toBe(1);
+    expect(await commentsOn(BOB, "alice")).toHaveLength(2);
+  });
+
+  it("blocks and reports a private person by a comment they wrote, but only one the caller can see", async () => {
+    await say(BOB, "alice");
+    await as(BOB, "update profiles set is_public = false");
+    const [comment] = await commentsOn(ALICE, "alice");
+    const it = `null, '${comment?.id}'`;
+    expect(await answer(ALICE, "block_person('bob', null)")).toBe("gone");
+    expect(await answer(BOB, `block_person(${it})`)).toBe("gone");
+    expect(await report(BOB, it)).toBe("gone");
+    await as(ALICE, "update profiles set is_public = false");
+    expect(await answer(CAROL, `block_person(${it})`)).toBe("gone");
+    expect(await report(CAROL, it)).toBe("gone");
+    expect(await report(ALICE, it)).toBe("ok");
+    expect(await answer(ALICE, `block_person(${it})`)).toBe("ok");
+    expect(await call(ALICE, "my_blocks()")).toMatchObject([{ name: "Bob", username: null }]);
+    expect(await commentsOn(ALICE, "alice")).toEqual([]);
+  });
+
+  it("opens reports to moderators only, for reading and for deciding", async () => {
+    expect(await report(BOB, "'alice', null")).toBe("ok");
+    const { id } = (await db.query<{ id: string }>("select id from reports")).rows[0];
+    for (const user of [ALICE, BOB]) {
+      expect(await call(user, "open_reports()")).toEqual([]);
+      expect(await call(user, "hidden_people()")).toEqual([]);
+      expect(await answer(user, "open_report_count()")).toBeNull();
+      expect(await answer(user, `review_report('${id}', 'hide')`)).toBe("gone");
+      expect(await answer(user, `show_again('${ALICE}')`)).toBe("gone");
+    }
+    for (const table of ["reports", "moderators", "hidden_profiles"])
+      for (const sql of [`select * from ${table}`, `delete from ${table}`]) await expect(as(BOB, sql), sql).rejects.toThrow(/permission denied/);
+    await expect(as(BOB, `insert into moderators values ('${BOB}')`)).rejects.toThrow(/permission denied/);
+    await expect(as(BOB, `insert into blocks (blocker_id, blocked_id) values ('${BOB}', '${ALICE}')`)).rejects.toThrow(/permission denied/);
+    for (const helper of [`blocked_between('${ALICE}', '${BOB}')`, `is_hidden('${ALICE}')`, `comment_shows('${ALICE}', '${BOB}')`, "person_meant('alice', null)", "is_moderator()"])
+      await expect(call(BOB, helper), helper).rejects.toThrow(/permission denied/);
+    await moderate(CAROL);
+    expect(await answer(CAROL, "open_report_count()")).toBe(1);
+    expect(await call(CAROL, "open_reports()")).toMatchObject([{ person_name: "Alice", reporter_name: "Bob", reason: "abuse", details: "Look", subject: "profile" }]);
+  });
+
+  it("keeps what was said, once per open report, and stops a flood", async () => {
+    await say(BOB, "alice");
+    const [comment] = await commentsOn(ALICE, "alice");
+    const it = `null, '${comment?.id}'`;
+    expect(await report(ALICE, it)).toBe("ok");
+    expect(await report(ALICE, it)).toBe("ok");
+    expect(await report(ALICE, "'bob', null")).toBe("ok");
+    await expect(report(ALICE, "'carol', null", "boring")).rejects.toThrow(/reports_reason/);
+    await as(BOB, "delete from comments");
+    await as(BOB, "update profiles set bio = 'Nothing to see'");
+    await moderate(CAROL);
+    expect(await call(CAROL, "open_reports()")).toMatchObject([
+      { subject: "comment", evidence: "Go to bed", comment_exists: false },
+      { subject: "profile", evidence: "Bob\nAbout bob" },
+    ]);
+    await db.exec(`insert into reports (reporter_id, person_id, subject, evidence, reason) select '${ALICE}', '${BOB}', 'profile', 'x', 'spam' from generate_series(1, 20)`);
+    expect(await report(ALICE, "'carol', null")).toBe("slow");
+  });
+
+  it("lets a moderator delete the comment, hide the profile, show it again or dismiss", async () => {
+    await moderate(CAROL);
+    await as(BOB, `insert into avatars (image) values ('${JPEG}')`);
+    const picture = (await call(ALICE, "person('bob')"))[0]?.avatar_id;
+    await say(BOB, "alice");
+    const [comment] = await commentsOn(ALICE, "alice");
+    await report(ALICE, `null, '${comment?.id}'`);
+    await report(CAROL, `null, '${comment?.id}'`);
+    const first = async () => (await call(CAROL, "open_reports()"))[0]?.id;
+    const decide = async (decision: string) => answer(CAROL, `review_report('${await first()}', '${decision}')`);
+    expect(await decide("explode")).toBe("gone");
+    expect(await decide("remove")).toBe("ok");
+    expect(await commentsOn(ALICE, "alice")).toEqual([]);
+    expect(await answer(CAROL, "open_report_count()")).toBe(0);
+
+    await say(BOB, "alice");
+    await report(ALICE, "'bob', null");
+    expect(await decide("remove")).toBe("gone");
+    expect(await decide("hide")).toBe("ok");
+    expect(await call(ALICE, "person('bob')")).toEqual([]);
+    expect(await found(ALICE)).toEqual(["alice", "carol"]);
+    expect(await commentsOn(ALICE, "alice")).toMatchObject([{ author_username: null, author_avatar_id: null }]);
+    expect(await call(ALICE, `avatar_image('${picture}')`)).toEqual([{ avatar_image: null }]);
+    expect(await call(BOB, "person('bob')")).toMatchObject([{ is_hidden: true }]);
+    expect(await say(BOB, "alice")).toBe("paused");
+    expect(await say(BOB, "bob")).toBe("ok");
+
+    const [hidden] = await call(CAROL, "hidden_people()");
+    expect(hidden).toMatchObject({ name: "Bob" });
+    expect(await answer(CAROL, `show_again('${hidden?.id}')`)).toBe("ok");
+    expect(await call(ALICE, "person('bob')")).toMatchObject([{ is_hidden: false }]);
+    await report(ALICE, "'bob', null");
+    expect(await decide("dismiss")).toBe("ok");
+    expect(await call(ALICE, "person('bob')")).toHaveLength(1);
+  });
+
+  it("goes with the account of anyone involved", async () => {
+    await say(BOB, "alice");
+    await answer(CAROL, "block_person('bob', null)");
+    await report(ALICE, "'bob', null");
+    await as(BOB, "delete from profiles");
+    for (const table of ["blocks", "reports", "comments"]) expect((await db.query(`select 1 from ${table}`)).rows, table).toEqual([]);
   });
 });
 

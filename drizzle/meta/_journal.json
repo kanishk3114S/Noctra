@@ -36,6 +36,20 @@
       "when": 1798017639758,
       "tag": "0004_community",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798020373113,
+      "tag": "0005_block_report_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798020379917,
+      "tag": "0006_block_report",
+      "breakpoints": true
     }
   ]
 }

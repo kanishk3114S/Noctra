@@ -17,4 +17,4 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
 ];
 
 /** Last in the sidebar. On phones it sits in the top bar, so the bottom bar keeps room for its labels. */
-export const SETTINGS_ITEM: NavigationItem = { label: "Settings", href: "/settings", icon: Settings2 };
+export const SETTINGS_ITEM: NavigationItem = { label: "Settings", href: "/settings", icon: Settings2, also: "/reports" };

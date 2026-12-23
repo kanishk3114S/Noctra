@@ -12,6 +12,7 @@ import { useJson } from "@/lib/http/use-json";
 
 import { COMMENT_MAX } from "./comment";
 import type { CommentPage } from "./people";
+import { QUIET_ACTION, SafetyActions } from "./safety-actions";
 
 type CommentThreadProps = {
   username: string;
@@ -122,7 +123,7 @@ function CommentList({ username, sessionId, before, version, onChanged }: Commen
     <>
       <ul className="mt-4">
         {data.comments.map((comment) => (
-          <Comment key={comment.id} comment={comment} onDeleted={onChanged} />
+          <Comment key={comment.id} comment={comment} onChanged={onChanged} />
         ))}
       </ul>
       {!data.hasMore ? null : showsOlder ? (
@@ -136,7 +137,7 @@ function CommentList({ username, sessionId, before, version, onChanged }: Commen
   );
 }
 
-function Comment({ comment, onDeleted }: { comment: PersonComment; onDeleted: () => void }) {
+function Comment({ comment, onChanged }: { comment: PersonComment; onChanged: () => void }) {
   const { author_name: name, author_username: username } = comment;
   return (
     <li className="flex gap-3 border-t py-3.5">
@@ -156,13 +157,14 @@ function Comment({ comment, onDeleted }: { comment: PersonComment; onDeleted: ()
           </time>
         </p>
         <p className="type-body mt-0.5 text-pretty wrap-anywhere whitespace-pre-line">{comment.body}</p>
-        {comment.can_delete ? <DeleteComment id={comment.id} onDeleted={onDeleted} /> : null}
+        <div className="flex flex-wrap items-center gap-x-4">
+          {comment.can_delete ? <DeleteComment id={comment.id} onDeleted={onChanged} /> : null}
+          {comment.is_yours ? null : <SafetyActions target={{ username: null, commentId: comment.id }} name={name} look="text" onBlocked={onChanged} />}
+        </div>
       </div>
     </li>
   );
 }
-
-const QUIET = "type-label py-1 text-muted-foreground underline decoration-input underline-offset-4 hover:text-foreground";
 
 /** Asks once more in place: a deleted comment can't be brought back. */
 function DeleteComment({ id, onDeleted }: { id: string; onDeleted: () => void }) {
@@ -183,7 +185,7 @@ function DeleteComment({ id, onDeleted }: { id: string; onDeleted: () => void })
 
   if (!isAsking) {
     return (
-      <button type="button" className={QUIET} onClick={() => setIsAsking(true)}>
+      <button type="button" className={QUIET_ACTION} onClick={() => setIsAsking(true)}>
         Delete
       </button>
     );
@@ -193,10 +195,10 @@ function DeleteComment({ id, onDeleted }: { id: string; onDeleted: () => void })
       <span role="alert" className={problem ? "text-destructive" : undefined}>
         {problem ?? "Delete this comment for good?"}
       </span>
-      <button type="button" autoFocus className={`${QUIET} text-destructive hover:text-destructive`} aria-disabled={isDeleting} onClick={confirm}>
+      <button type="button" autoFocus className={`${QUIET_ACTION} text-destructive hover:text-destructive`} aria-disabled={isDeleting} onClick={confirm}>
         {isDeleting ? "Deleting" : "Delete"}
       </button>
-      <button type="button" className={QUIET} onClick={() => setIsAsking(false)}>
+      <button type="button" className={QUIET_ACTION} onClick={() => setIsAsking(false)}>
         Keep it
       </button>
     </p>

@@ -11,7 +11,7 @@ import type { ChangeOutcome } from "@/lib/http/respond";
 import type { ValidComment } from "./comment";
 
 /**
- * Everything here goes through the functions in drizzle/0004_community.sql. They
+ * Everything here goes through the functions in drizzle/0004_community.sql and 0006_block_report.sql. They
  * decide what a profile shows, and answer with nothing for a private one. Never
  * read another person's rows from the tables: their policies refuse it.
  */
@@ -74,6 +74,7 @@ const REFUSED = {
   gone: { ok: false, status: 404, message: "This isn't shared any more. Reload the page to see the latest." },
   closed: { ok: false, status: 409, message: "This profile doesn't take comments right now." },
   slow: { ok: false, status: 429, message: "That's a lot of comments in an hour. Take a break and try again later." },
+  paused: { ok: false, status: 409, message: "Your profile was hidden after a report, so you can't comment on others right now." },
 } satisfies Record<string, ChangeOutcome>;
 
 export async function addComment(username: string, { body, sessionId }: ValidComment): Promise<ChangeOutcome> {

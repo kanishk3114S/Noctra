@@ -21,7 +21,7 @@ import {
 /**
  * The overlap constraint, triggers and grants cannot be expressed here. They
  * live in drizzle/0001_constraints_triggers_grants.sql. What other people may
- * see goes through the functions in drizzle/0004_community.sql, never through
+ * see goes through the functions in drizzle/0004 and 0006, never through
  * these tables: their policies stay limited to the owner.
  */
 
@@ -216,3 +216,81 @@ export const comments = pgTable(
     ];
   },
 );
+
+/** Who doesn't want to meet whom. Made by block_person(), which finds the person; undone by deleting the row. */
+export const blocks = pgTable(
+  "blocks",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    blockerId: uuid("blocker_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    blockedId: uuid("blocked_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    createdAt: timestamps.createdAt,
+  },
+  (table) => {
+    const isBlocker = sql`(select ${currentUserId}) = ${table.blockerId}`;
+    return [
+      unique("blocks_blocker_blocked_key").on(table.blockerId, table.blockedId),
+      index("blocks_blocked_idx").on(table.blockedId),
+      check("blocks_not_yourself", sql`${table.blockerId} <> ${table.blockedId}`),
+      pgPolicy("blocks_select", { for: "select", to: authenticatedRole, using: isBlocker }),
+      pgPolicy("blocks_delete", { for: "delete", to: authenticatedRole, using: isBlocker }),
+    ];
+  },
+);
+
+/*
+ * The three tables below have Row Level Security without a policy or a grant:
+ * no request can touch them, only the functions in drizzle/0006_block_report.sql.
+ */
+
+/** Who may read reports. A row is added by hand in Neon, never by the app. */
+export const moderators = pgTable("moderators", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => profiles.id, { onDelete: "cascade" }),
+}).enableRLS();
+
+/** Profiles a moderator took out of sight. Their owners still see them. */
+export const hiddenProfiles = pgTable("hidden_profiles", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => profiles.id, { onDelete: "cascade" }),
+  createdAt: timestamps.createdAt,
+}).enableRLS();
+
+export const reports = pgTable(
+  "reports",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    reporterId: uuid("reporter_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    /** Whose profile or comment it is about. */
+    personId: uuid("person_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    subject: text("subject", { enum: ["profile", "comment"] }).notNull(),
+    /** Null for a profile, and once the comment is gone. */
+    commentId: uuid("comment_id").references(() => comments.id, { onDelete: "set null" }),
+    /** What it said when it was reported: the comment, or the profile's name and bio. Later edits don't change it. */
+    evidence: text("evidence").notNull(),
+    reason: text("reason").notNull(),
+    details: text("details"),
+    status: text("status", { enum: ["open", "upheld", "dismissed"] }).notNull().default("open"),
+    createdAt: timestamps.createdAt,
+  },
+  (table) => [
+    index("reports_status_created_idx").on(table.status, table.createdAt),
+    index("reports_reporter_created_idx").on(table.reporterId, table.createdAt),
+    index("reports_person_idx").on(table.personId),
+    index("reports_comment_idx").on(table.commentId),
+    check("reports_subject", sql`${table.subject} in ('profile', 'comment')`),
+    check("reports_reason", sql`${table.reason} in ('spam', 'abuse', 'sexual', 'danger', 'other')`),
+    check("reports_details_length", sql`char_length(${table.details}) <= 500`),
+    check("reports_status", sql`${table.status} in ('open', 'upheld', 'dismissed')`),
+  ],
+).enableRLS();

@@ -8,7 +8,7 @@ A premium sleep and personal goal tracker. Next.js App Router, strict TypeScript
 
 ## Current phase
 
-Done: landing page, design system, app shell, empty app screens, authentication, database schema with migrations and RLS, sleep logging (add, edit, delete, history, dashboard), the heatmap engine (year, month, week, day dialog), goals (create, log, archive, delete, streaks, a calendar each), settings (sleep target, name, timezone, password, account deletion), insights (charts, date ranges, goals beside sleep, CSV export), deployment (Vercel, every push to `main`), profiles, Explore and comments. New work only when asked, one vertical slice at a time.
+Done: landing page, design system, app shell, empty app screens, authentication, database schema with migrations and RLS, sleep logging (add, edit, delete, history, dashboard), the heatmap engine (year, month, week, day dialog), goals (create, log, archive, delete, streaks, a calendar each), settings (sleep target, name, timezone, password, account deletion), insights (charts, date ranges, goals beside sleep, CSV export), deployment (Vercel, every push to `main`), profiles, Explore, comments, blocking and reports. New work only when asked, one vertical slice at a time.
 
 - `/` is the public landing page. It is static; only the moon, the example week and the goal demo run in the browser.
 - Example data (`example-year.ts`, `example-week.ts`, the goal demo) is always labelled as an example on screen. Insights shows the example week only to someone who has recorded nothing.
@@ -111,7 +111,8 @@ One night lights one tile. A year is a moon of tiles; laid flat, it is the heatm
 - User data goes through `getDataApi()`, which sends the user's JWT so RLS applies. `DATABASE_URL*` is the owner role, bypasses RLS, and is for migrations only: never import it into `src/`.
 - Account deletion is the database function `delete_account()`, because Neon Auth has no endpoint for it. It takes no arguments, so the verified token alone says who is deleted. A new user-owned table must cascade from `profiles` to be covered.
 - Refresh the Data API schema cache in the Neon Console after a migration.
-- What people see of each other comes only from the functions in `drizzle/0004_community.sql`, read through `community/people.ts`. Row policies stay owner-only. A new shared field is added there, never by loosening a policy. `visible_profile` is the one rule for who can be seen.
+- What people see of each other comes only from the functions in `drizzle/0004_community.sql` and `0006_block_report.sql`, read through `community/people.ts` and `moderation.ts`. Row policies stay owner-only. A new shared field is added there, never by loosening a policy. `visible_profile` is the one rule for who can be seen, `comment_shows` for which comments. Anything new that shows people to each other must use them, or it leaks past a block.
+- Moderators are rows in `moderators`, added by hand in Neon. The database functions check for one themselves; hiding a button is never the protection.
 - Every user-owned table has Row Level Security for select, insert, update and delete. Never trust a user ID sent by the browser. Validate every API input with Zod.
 
 ## Secrets

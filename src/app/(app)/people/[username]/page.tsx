@@ -14,6 +14,7 @@ import { getPerson, listPersonDays, listPersonGoals, listPersonSessions } from "
 import { PersonCalendar } from "@/features/community/person-calendar";
 import { PersonDay } from "@/features/community/person-day";
 import { PersonGoals } from "@/features/community/person-goals";
+import { SafetyActions } from "@/features/community/safety-actions";
 import { isUsername } from "@/features/profile/about";
 import { Avatar } from "@/features/profile/avatar";
 import { groupByDay } from "@/features/sleep/day-track";
@@ -124,13 +125,18 @@ function About({ person }: { person: Person }) {
             Edit profile
           </Link>
         </div>
-      ) : null}
+      ) : (
+        <div className="mt-6 flex flex-wrap gap-3 border-t pt-5">
+          <SafetyActions target={{ username: person.username, commentId: null }} name={person.display_name} look="button" />
+        </div>
+      )}
     </header>
   );
 }
 
 /** The page shows the owner everything, so it says what others don't get. */
-function describeOwnProfile({ is_public, shares_notes, shares_goals }: Person): string {
+function describeOwnProfile({ is_public, is_hidden, shares_notes, shares_goals }: Person): string {
+  if (is_hidden) return "A moderator hid this profile after a report. Only you can open it, and you can't comment on others for now.";
   if (!is_public) return "This is your own profile. It is private, so nobody else can open it.";
   return shares_notes && shares_goals ? "This is your own profile. Anyone signed in can see it." : "This is your own profile. Others don't see what you chose not to share.";
 }

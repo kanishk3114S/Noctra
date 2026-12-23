@@ -2,7 +2,7 @@
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const PROTECTED = ["/dashboard", "/sleep", "/goals", "/goals/123", "/insights", "/settings", "/explore", "/people/someone", "/a-route-added-later"];
+const PROTECTED = ["/dashboard", "/sleep", "/goals", "/goals/123", "/insights", "/settings", "/explore", "/people/someone", "/reports", "/a-route-added-later"];
 const PUBLIC = ["/", "/login", "/signup", "/forgot-password", "/reset-password", "/account-deleted"];
 const COOKIE = "__Secure-neon-auth.session_token=token";
 

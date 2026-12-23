@@ -21,6 +21,7 @@ A sleep and personal goal tracker. Log when you slept, and each night lights one
 - **Track goals beside your sleep.** Done or not, time spent, or a count. Each goal opens as a NOCTRA of its own, with its own moon, calendar and streaks, one tab away from sleep.
 - **Share it, or don't.** Your profile is private until you make it public. Choose whether to share notes and goals, and whether to take comments.
 - **Explore.** See how other people sleep, read the notes they share and leave advice on a night.
+- **Block and report.** Two people who are blocked never meet: no profile, no comments, in either direction. Reports go to a moderator, with a copy of what was said.
 - **Know your numbers.** Average sleep, how often you met your target, total hours and your best streak, all worked out from what you recorded.
 - **Spot the pattern.** Insights charts when you sleep and for how long, over any dates you choose, with your goals beside it. Download everything as CSV.
 - **Light or dark.** Follow your device or choose a theme. The moon, calendars and goal colours change with it.
