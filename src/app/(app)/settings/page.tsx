@@ -8,10 +8,12 @@ import { Panel, PanelHeader, PanelTitle } from "@/components/shared/panel";
 import { RegionError, RegionLoading } from "@/components/shared/region-state";
 import { Button } from "@/components/ui/button";
 import { logOut } from "@/features/auth/actions";
-import { readProfile } from "@/features/profile/profile";
+import { getAvatarId, getOrCreateProfile, readProfile } from "@/features/profile/profile";
+import { AvatarField } from "@/features/settings/avatar-field";
 import { ChangePassword } from "@/features/settings/change-password";
 import { DeleteAccount } from "@/features/settings/delete-account";
 import { PreferencesForm } from "@/features/settings/preferences-form";
+import { ProfileForm } from "@/features/settings/profile-form";
 import { attempt } from "@/lib/attempt";
 import { requireUser } from "@/lib/auth/session";
 
@@ -22,7 +24,10 @@ export default function SettingsPage() {
     <>
       <PageHeader title="Settings" />
       <div className="stagger flex max-w-2xl flex-col gap-8">
-        <Suspense fallback={<RegionLoading label="your preferences" className="h-[30rem]" />}>
+        <Suspense fallback={<RegionLoading label="your profile" className="h-[40rem]" />}>
+          <ProfileSettings />
+        </Suspense>
+        <Suspense fallback={<RegionLoading label="your preferences" className="h-96" />}>
           <Preferences />
         </Suspense>
         <Suspense fallback={<RegionLoading label="your account" className="h-80" />}>
@@ -30,6 +35,39 @@ export default function SettingsPage() {
         </Suspense>
       </div>
     </>
+  );
+}
+
+async function loadProfile() {
+  "use cache: private";
+  cacheLife("personal");
+  return Promise.all([getOrCreateProfile(), getAvatarId()]);
+}
+
+async function ProfileSettings() {
+  const loaded = await attempt(loadProfile);
+  if (!loaded) return <RegionError title="Your profile couldn't load" />;
+  const [profile, avatarId] = loaded;
+  return (
+    <Panel aria-labelledby="profile-title">
+      <PanelHeader>
+        <PanelTitle id="profile-title">Profile</PanelTitle>
+      </PanelHeader>
+      <div className="grid gap-6">
+        <AvatarField id={avatarId} name={profile.display_name} />
+        <ProfileForm
+          initial={{
+            name: profile.display_name,
+            username: profile.username ?? "",
+            bio: profile.bio ?? "",
+            isPublic: profile.is_public,
+            sharesNotes: profile.shares_notes,
+            sharesGoals: profile.shares_goals,
+            allowsComments: profile.allows_comments,
+          }}
+        />
+      </div>
+    </Panel>
   );
 }
 
@@ -42,7 +80,7 @@ async function Preferences() {
       <PanelHeader>
         <PanelTitle id="preferences-title">Preferences</PanelTitle>
       </PanelHeader>
-      <PreferencesForm initial={{ name: profile.display_name, sleepTarget: profile.sleep_target_minutes, timezone: profile.timezone }} />
+      <PreferencesForm initial={{ sleepTarget: profile.sleep_target_minutes, timezone: profile.timezone }} />
     </Panel>
   );
 }

@@ -17,7 +17,10 @@ A sleep and personal goal tracker. Log when you slept, and each night lights one
 - **Log a night or a nap.** Pick when you fell asleep and woke up, how it felt, and a note. Nights that cross midnight, clock changes and time zones are handled for you.
 - **See your year as a moon.** One tile per day, brighter the closer you came to your target. Drag to turn it.
 - **Read the calendar.** Year, month and week views. Pick any day to add, edit or delete what you slept.
-- **Track goals beside your sleep.** Done or not, time spent, or a count. Each goal has its own colour, calendar and streaks, and today takes one tap.
+- **See every sleep in a day.** Slept in pieces? The day is drawn as a track with each sleep and the gaps between, and slides when it is long.
+- **Track goals beside your sleep.** Done or not, time spent, or a count. Each goal opens as a NOCTRA of its own, with its own moon, calendar and streaks, one tab away from sleep.
+- **Share it, or don't.** Your profile is private until you make it public. Choose whether to share notes and goals, and whether to take comments.
+- **Explore.** See how other people sleep, read the notes they share and leave advice on a night.
 - **Know your numbers.** Average sleep, how often you met your target, total hours and your best streak, all worked out from what you recorded.
 - **Spot the pattern.** Insights charts when you sleep and for how long, over any dates you choose, with your goals beside it. Download everything as CSV.
 - **Light or dark.** Follow your device or choose a theme. The moon, calendars and goal colours change with it.
@@ -28,7 +31,9 @@ A sleep and personal goal tracker. Log when you slept, and each night lights one
 
 ![The sleep calendar, showing a full year](docs/images/calendar-year.webp)
 
-![A reading goal with its streaks and its own calendar](docs/images/goal.webp)
+![A reading goal with its own moon, streaks and last 14 days](docs/images/goal.webp)
+
+![A public profile: a person's year, picture, bio and latest days](docs/images/profile.webp)
 
 ![Insights: the figures for 30 days and a chart of when you sleep](docs/images/insights.webp)
 
@@ -73,6 +78,7 @@ flowchart LR
 - The database itself decides who sees a row. Every table with user data has Row Level Security for reading, adding, changing and deleting.
 - The app never uses the database owner's password. That is for migrations and tests only.
 - The browser never receives a database credential, and a user ID sent by the browser is never trusted.
+- Public profiles don't loosen any of that. Other people's sleep comes only from database functions that check the profile is public and return chosen columns, never an email or a timezone.
 - The tests include one user trying to read, change and delete another user's sleep and goals, and failing.
 
 ## Run it yourself
@@ -139,7 +145,7 @@ After that, every push to `main` goes live. GitHub Actions runs lint, types, tes
 ```text
 src/
   app/          Pages and API routes
-  features/     Sleep, goals, insights, moon, landing page, accounts, settings
+  features/     Sleep, goals, insights, community, moon, landing page, accounts, settings
   components/   Shared pieces, including the calendar
   lib/          Dates, time zones, auth and data clients
   db/           Database schema

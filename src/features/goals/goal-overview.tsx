@@ -15,7 +15,6 @@ import { useLocalToday } from "@/lib/dates/use-local-today";
 import { EntryDialog } from "./entry-dialog";
 import { describeTarget, formatAmount, type GoalDay, percentOf, targetOf, toGoalColor } from "./goal";
 import { goalStats } from "./goal-stats";
-import { QuickLog } from "./quick-log";
 
 type GoalOverviewProps = { goal: Goal; days: readonly GoalDay[] };
 
@@ -31,11 +30,6 @@ export function GoalOverview(props: GoalOverviewProps) {
   if (!today) return <div className="min-h-[34rem]" />;
   return (
     <>
-      {props.goal.archived_at ? null : (
-        <div className="flex">
-          <QuickLog goal={props.goal} today={today} value={props.days.find(({ entry_date }) => entry_date === today)?.value ?? null} />
-        </div>
-      )}
       <StatStrip label="Goal statistics" stats={goalStats(props.goal, props.days, today)} />
       <Panel aria-labelledby="calendar-title">
         <PanelHeader>

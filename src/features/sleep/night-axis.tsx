@@ -56,7 +56,7 @@ export function NightAxis({ span, variant, caption }: NightAxisProps) {
             style={{ left: `${span.left}%`, width: `${span.width}%` }}
           >
             <span aria-hidden className="absolute inset-y-0 left-0 w-1.5 bg-bedtime" />
-            <span className={cn("type-body truncate px-2 font-semibold tabular-nums", variant === "empty" ? "bg-surface" : "text-background")}>{caption}</span>
+            <span className={cn("type-body truncate px-2 font-semibold tabular-nums", variant === "empty" ? "bg-surface" : "text-heat-text-4")}>{caption}</span>
             <span aria-hidden className="absolute inset-y-0 right-0 w-1.5 bg-waking" />
           </div>
         ) : null}

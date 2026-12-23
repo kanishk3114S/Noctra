@@ -8,6 +8,7 @@ import { Panel, PanelHeader, PanelTitle } from "@/components/shared/panel";
 import { RegionError, RegionLoading } from "@/components/shared/region-state";
 import { buttonVariants } from "@/components/ui/button";
 import { getOrCreateProfile } from "@/features/profile/profile";
+import { wholeDays } from "@/features/sleep/day-track";
 import { FirstNight } from "@/features/sleep/first-night";
 import { LogSleep } from "@/features/sleep/log-sleep";
 import { SessionList } from "@/features/sleep/session-list";
@@ -51,7 +52,9 @@ async function History({ searchParams }: { searchParams: SearchParams }) {
   const loaded = await attempt(() => loadHistory(before));
   if (!loaded) return <RegionError title="Your sleep history couldn't load" />;
 
-  const [{ sessions, hasMore }, profile] = loaded;
+  const [{ sessions: page, hasMore }, profile] = loaded;
+  // Every sleep of a day stays together, on this page or on the next.
+  const sessions = wholeDays(page, hasMore);
   if (sessions.length === 0 && !before) return <FirstNight target={profile.sleep_target_minutes} timezone={profile.timezone} />;
 
   const last = sessions.at(-1);

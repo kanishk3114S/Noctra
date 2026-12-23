@@ -1,4 +1,3 @@
-import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
 import { cacheLife } from "next/cache";
 import Link from "next/link";
@@ -12,7 +11,9 @@ import type { GoalEntry } from "@/db/types";
 import { describeTarget, formatAmount } from "@/features/goals/goal";
 import { GoalActions } from "@/features/goals/goal-actions";
 import { GoalIcon } from "@/features/goals/goal-icon";
+import { GoalMoon } from "@/features/goals/goal-moon";
 import { GoalOverview } from "@/features/goals/goal-overview";
+import { GoalToday } from "@/features/goals/goal-today";
 import { getGoal, listGoalDays, listRecentEntries } from "@/features/goals/goals";
 import { attempt } from "@/lib/attempt";
 import { requireUser } from "@/lib/auth/session";
@@ -27,15 +28,9 @@ type Props = PageProps<"/goals/[goalId]">;
 
 export default function GoalPage({ params }: Props) {
   return (
-    <>
-      <Link href="/goals" className="type-body mb-6 inline-flex items-center gap-2 py-1 text-muted-foreground hover:text-foreground">
-        <ArrowLeft aria-hidden className="size-4" strokeWidth={1.5} />
-        All goals
-      </Link>
-      <Suspense fallback={<RegionLoading label="this goal" className="h-[36rem]" />}>
-        <GoalDetail params={params} />
-      </Suspense>
-    </>
+    <Suspense fallback={<RegionLoading label="this goal" className="h-[36rem]" />}>
+      <GoalDetail params={params} />
+    </Suspense>
   );
 }
 
@@ -79,6 +74,10 @@ async function GoalDetail({ params }: Pick<Props, "params">) {
         </div>
         <GoalActions goal={goal} recordedDays={days.length} />
       </header>
+      <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:pb-10">
+        <GoalMoon goal={goal} days={days} />
+        <GoalToday goal={goal} days={days} />
+      </div>
       <GoalOverview goal={goal} days={days} />
       <Panel aria-labelledby="recent-title">
         <PanelHeader>

@@ -9,7 +9,7 @@ import { SIGNED_OUT, UNREACHABLE } from "./messages";
 import { isSameOrigin } from "./same-origin";
 
 /** How a change ended. Anything unexpected is thrown instead. */
-export type ChangeOutcome = { ok: true } | { ok: false; status: 400 | 404 | 409; message: string; field?: string };
+export type ChangeOutcome = { ok: true; /** Of something new that has a page to open. */ id?: string } | { ok: false; status: 400 | 404 | 409 | 429; message: string; field?: string };
 
 export const NOT_FOUND: ChangeOutcome = { ok: false, status: 404, message: "There is no such entry." };
 
@@ -23,9 +23,9 @@ const fail = (status: number, body: Failure) => Response.json(body, { status });
  * cookies, and would answer with the old one after a save. A new cookie value
  * makes it read again. Production keeps no such copy, so it needs none.
  */
-function saved(): Response {
+function saved(id?: string): Response {
   const headers = process.env.NODE_ENV === "development" ? { "Set-Cookie": `noctra-dev-saved=${Date.now()}; Path=/; HttpOnly; SameSite=Lax` } : undefined;
-  return new Response(null, { status: 204, headers });
+  return id === undefined ? new Response(null, { status: 204, headers }) : Response.json({ id }, { status: 201, headers });
 }
 
 /** Checks every change the same way: our own page, a signed-in person, and a contained failure. */
@@ -34,7 +34,7 @@ export async function respondToChange(request: Request, change: () => Promise<Ch
   try {
     if (!(await getSessionUser())) return fail(401, { message: SIGNED_OUT });
     const result = await change();
-    if (result.ok) return saved();
+    if (result.ok) return saved(result.id);
     return fail(result.status, { message: result.message, field: result.field });
   } catch (error) {
     unstable_rethrow(error);

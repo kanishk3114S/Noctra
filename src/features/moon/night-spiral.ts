@@ -31,6 +31,10 @@ export function brightness(towardLight: number): number {
   return AMBIENT + (1 - AMBIENT) * share * share * (3 - 2 * share);
 }
 
+/** Unrecorded tiles come in three shades, scattered so that no pattern shows. */
+export const BLANK_SHADES = 3;
+export const blankShade = (index: number) => Math.floor(((index * 0.618034) % 1) * BLANK_SHADES);
+
 export const RESTING_VIEW: View = { yaw: 0.6, pitch: 0.42 };
 
 export function nightSpiral(count: number): Vector[] {

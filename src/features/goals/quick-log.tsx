@@ -7,12 +7,22 @@ import { useOptimistic, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import type { Goal } from "@/db/types";
 import { sendChange } from "@/lib/http/send-change";
+import { cn } from "@/lib/utils";
 
 import { EntryDialog } from "./entry-dialog";
 import { amountProblem, formatAmount, percentOf, targetOf } from "./goal";
 
+type QuickLogProps = {
+  goal: Goal;
+  today: string;
+  value: number | null;
+  className?: string;
+  /** Draws today's progress another way. It gets the new value at once, before it is saved. */
+  children?: (shown: number | null) => React.ReactNode;
+};
+
 /** Today's progress and the shortest way to add to it. */
-export function QuickLog({ goal, today, value }: { goal: Goal; today: string; value: number | null }) {
+export function QuickLog({ goal, today, value, className, children }: QuickLogProps) {
   const router = useRouter();
   const openerRef = useRef<HTMLButtonElement>(null);
   const [shown, setShown] = useOptimistic(value);
@@ -38,8 +48,9 @@ export function QuickLog({ goal, today, value }: { goal: Goal; today: string; va
   const oneMore = (shown ?? 0) + 1;
 
   return (
-    <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
-      <p role="status" className="type-body text-right tabular-nums">
+    <div className={cn("flex flex-wrap items-center justify-end gap-x-4 gap-y-2", className)}>
+      {children ? children(shown) : null}
+      <p role="status" className={children ? "sr-only" : "type-body text-right tabular-nums"}>
         {shown === null ? <span className="text-muted-foreground">Not recorded</span> : formatAmount(goal, shown)}
         {percent === null ? null : <span className="text-muted-foreground">, {percent}%</span>}
       </p>

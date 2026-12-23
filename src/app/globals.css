@@ -64,6 +64,14 @@
   --heat-text-4: #0d1426;
   --heat-text-5: #0d1426;
 
+  /* The moon in 3D: what shows between its tiles, its unlit side, and its
+     unrecorded days. Recorded ones use the heat scale. */
+  --moon-ground: var(--background-secondary);
+  --moon-shadow: var(--background-secondary);
+  --moon-blank-0: var(--heat-0);
+  --moon-blank-1: var(--heat-0);
+  --moon-blank-2: var(--heat-0);
+
   --nav-active-bg: #243254;
   --nav-active-fg: #ffe08a;
   --nav-active-bar: #f5cf6b;
@@ -108,18 +116,26 @@
   --waking: #b45309;
   --focus: #2b4494;
 
-  --heat-0: #eef2f8;
-  --heat-1: #dbe7ff;
-  --heat-2: #9ec0f5;
-  --heat-3: #2e5eb5;
-  --heat-4: #2b4494;
-  --heat-5: #16234d;
+  /* Greys up to three quarters of the target, then blue, then yellow. */
+  --heat-0: #eef1f6;
+  --heat-1: #ccd5e3;
+  --heat-2: #9cabc4;
+  --heat-3: #3868c4;
+  --heat-4: #f7cf4f;
+  --heat-5: #e6a510;
   --heat-text-0: #526078;
-  --heat-text-1: #1b355c;
+  --heat-text-1: #1b2c4a;
   --heat-text-2: #0e2042;
   --heat-text-3: #ffffff;
-  --heat-text-4: #ffffff;
-  --heat-text-5: #ffe28a;
+  --heat-text-4: #2a1f04;
+  --heat-text-5: #1f1603;
+
+  /* White and grey tiles set in dark ink, so the moon stands out on paper. */
+  --moon-ground: #27324a;
+  --moon-shadow: #8793ab;
+  --moon-blank-0: #ffffff;
+  --moon-blank-1: #eceff4;
+  --moon-blank-2: #d5dbe5;
 
   --nav-active-bg: #e3ebfa;
   --nav-active-fg: #1f3375;
@@ -457,6 +473,17 @@
   }
 }
 
+/* From one moon to the next, on spaces of the same shape. Only the moon is
+   carried over: the rest of the page rises in as usual. */
+::view-transition-group(.moon) {
+  animation-duration: 320ms;
+  animation-timing-function: var(--ease-standard);
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 160ms;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   html {
     scroll-behavior: smooth;
@@ -464,6 +491,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
   *,
   *::before,
   *::after {

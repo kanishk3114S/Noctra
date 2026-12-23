@@ -49,7 +49,7 @@ beforeEach(() => {
 });
 
 it("creates a goal for the signed-in user, and refuses bad ones", async () => {
-  expect((await POST(request("POST", reading))).status).toBe(204);
+  expect((await POST(request("POST", reading))).status).toBe(201);
   expect(await onlyGoal()).toMatchObject({ user_id: alice.id, name: "Read", description: null, tracking_type: "duration", target_value: 30, unit: null, archived_at: null });
 
   const noTarget = await POST(request("POST", { ...reading, target: null }));

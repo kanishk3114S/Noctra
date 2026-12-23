@@ -23,7 +23,7 @@ const EXAMPLE_LEVELS = buildExampleYear(EXAMPLE_YEAR).map(({ level }) => level);
 const EXAMPLE_NIGHT = { bedtime: 23 * 60 + 30, duration: 8 * 60 };
 
 const PROMISES = [
-  { title: "Only you can read it", detail: "The database checks every row against your account. No one can open your nights with a link." },
+  { title: "Private until you say so", detail: "Only you can read your nights. Make your profile public and people signed in to NOCTRA can see your sleep and leave advice." },
   { title: "Nothing listens or tracks", detail: "No watch, no microphone, no guessing. NOCTRA knows the two times you type in." },
   { title: "Missing stays missing", detail: "Skip a night and its tile stays empty. It never counts as zero, and it never drags down an average." },
 ];

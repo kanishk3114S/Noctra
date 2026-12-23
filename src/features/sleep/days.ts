@@ -1,8 +1,7 @@
-import { type HeatLevel, heatLevel } from "@/components/heatmap/heat-level";
 import type { Period } from "@/lib/dates/calendar-period";
 import { addDays } from "@/lib/dates/local-date";
 import { longestRun } from "@/lib/dates/streaks";
-import { buildYearGrid, DAYS_PER_WEEK } from "@/lib/dates/year-grid";
+import { DAYS_PER_WEEK } from "@/lib/dates/year-grid";
 
 /** A year plus the days its first and last week share with the years beside it. */
 export function yearWithEdges(year: string): Period {
@@ -57,14 +56,3 @@ export function summarizeDurations(durations: readonly number[], targetMinutes: 
 /** The most days in a row that reached the target, PRD 5.2. */
 export const bestStreak = (days: readonly SleepDay[], targetMinutes: number) =>
   longestRun(new Set(days.filter(({ minutes }) => minutes >= targetMinutes).map(({ date }) => date)));
-
-export type YearDay = { date: string; minutes: number | null; level: HeatLevel };
-
-/** Every date of a year, January first, with its sleep where there is any. */
-export function fillYear(year: number, days: readonly SleepDay[], targetMinutes: number): YearDay[] {
-  const recorded = new Map(days.map(({ date, minutes }) => [date, minutes]));
-  return buildYearGrid(year).days.map(({ date }) => {
-    const minutes = recorded.get(date) ?? null;
-    return { date, minutes, level: heatLevel(minutes, targetMinutes) };
-  });
-}

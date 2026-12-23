@@ -81,8 +81,12 @@ export function GoalForm({ goal, start, onDone }: GoalFormProps) {
         setFailure(result);
         return;
       }
-      onDone();
-      router.refresh();
+      startSaving(() => {
+        onDone();
+        router.refresh();
+        // A new goal opens at once, on its own moon.
+        if (result.id) router.push(`/goals/${result.id}`);
+      });
     });
   }
 

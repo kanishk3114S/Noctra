@@ -1,5 +1,5 @@
 import type { SleepSession } from "@/db/types";
-import { MINUTES_PER_HOUR, toTimeValue } from "@/lib/dates/minutes";
+import { MINUTES_PER_DAY, MINUTES_PER_HOUR, toTimeValue } from "@/lib/dates/minutes";
 import { toLocalTime } from "@/lib/dates/time-zone";
 
 import type { SleepInput } from "./schema";
@@ -25,14 +25,22 @@ export function lastNight(now: Date, timezone: string): SleepValues {
   };
 }
 
-/** A new entry for a chosen date: the night, or a nap when the night is already there. */
-export function newSleepOn(date: string, type: SleepValues["type"], now: Date, timezone: string): SleepValues {
+/** How long after the last sleep of a day the next one is first guessed to start. */
+const USUAL_GAP = 60;
+
+/**
+ * A new entry for a chosen date: the night, or a nap when the night is already
+ * there. `after` is where the last sleep of that day ended, so that a second nap
+ * doesn't start out on top of the first.
+ */
+export function newSleepOn(date: string, type: SleepValues["type"], now: Date, timezone: string, after = 0): SleepValues {
   const today = toLocalTime(now, timezone);
   const night = lastNight(now, timezone);
   // On today both presets stop at the present, so they are never in the future.
   const latest = date === today.date ? today.minutes : Infinity;
   if (type === "main") return { ...night, sleepDate: date, waking: toTimeValue(Math.min(USUAL_WAKING, latest)) };
-  const end = Math.min(USUAL_NAP_END, latest);
+  const start = USUAL_NAP_END - USUAL_NAP >= after ? USUAL_NAP_END - USUAL_NAP : after + USUAL_GAP;
+  const end = Math.min(start + USUAL_NAP, latest, MINUTES_PER_DAY - 1);
   return { ...night, sleepDate: date, type, bedtime: toTimeValue(Math.max(0, end - USUAL_NAP)), waking: toTimeValue(end) };
 }
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { bestStreak, fillYear, summarizeDurations, totalByDay } from "@/features/sleep/days";
+import { fillYear } from "@/features/moon/fill-year";
+import { bestStreak, summarizeDurations, totalByDay } from "@/features/sleep/days";
 import { resolveSession } from "@/features/sleep/resolve-session";
 import { sleepInputSchema } from "@/features/sleep/schema";
 import { lastNight, toValues } from "@/features/sleep/sleep-values";
@@ -86,9 +87,9 @@ describe("daily totals", () => {
 
   it("keeps missing days out of averages and at level 0", () => {
     expect(summarizeDurations([], 480)).toBeNull();
-    const year = fillYear(2028, [{ date: "2028-02-29", minutes: 480 }], 480);
+    const year = fillYear(2028, new Map([["2028-02-29", 480]]), 480);
     expect(year).toHaveLength(366);
-    expect(year.filter(({ level }) => level > 0)).toEqual([{ date: "2028-02-29", minutes: 480, level: 4 }]);
+    expect(year.filter(({ level }) => level > 0)).toEqual([{ date: "2028-02-29", value: 480, level: 4 }]);
   });
 
   it("counts only the given year", () => {

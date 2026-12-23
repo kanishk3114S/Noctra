@@ -4,12 +4,12 @@ import { isWrongPassword } from "@/features/auth/messages";
 import { changePasswordSchema, deleteAccountSchema } from "@/features/auth/schema";
 import { preferencesSchema } from "@/features/profile/schema";
 
-const input = { name: " Sam ", sleepTarget: 450, timezone: null };
+const input = { sleepTarget: 450, timezone: null };
 const accepts = (change: object) => preferencesSchema.safeParse({ ...input, ...change }).success;
 
 describe("preferences", () => {
-  it("trims the name and keeps a missing timezone missing", () => {
-    expect(preferencesSchema.parse(input)).toEqual({ name: "Sam", sleepTarget: 450, timezone: null });
+  it("keeps a missing timezone missing", () => {
+    expect(preferencesSchema.parse(input)).toEqual({ sleepTarget: 450, timezone: null });
   });
   it("takes a target of whole minutes from 1 to 24 hours", () => {
     expect([60, 1440].map((sleepTarget) => accepts({ sleepTarget }))).toEqual([true, true]);
@@ -19,8 +19,8 @@ describe("preferences", () => {
     expect(["Asia/Kolkata", "Asia/Calcutta", "UTC"].map((timezone) => accepts({ timezone }))).toEqual([true, true, true]);
     expect(["Mars/Base", "+05:30", ""].map((timezone) => accepts({ timezone }))).toEqual([false, false, false]);
   });
-  it("refuses an empty or long name, and fields it doesn't know", () => {
-    for (const change of [{ name: "  " }, { name: "x".repeat(81) }, { id: "someone" }]) expect(accepts(change)).toBe(false);
+  it("refuses fields it doesn't know", () => {
+    expect(accepts({ id: "someone" })).toBe(false);
   });
 });
 

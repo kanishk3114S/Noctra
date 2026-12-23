@@ -1,6 +1,10 @@
-import { brightness, dot, LIGHT, nightSpiral, openingView, rotate, TILE_HALF, tileAxes, type Vector, VIEW_EXTENT } from "./night-spiral";
+import { blankShade, brightness, dot, LIGHT, nightSpiral, openingView, rotate, TILE_HALF, tileAxes, type Vector, VIEW_EXTENT } from "./night-spiral";
 
-const FILLS = ["fill-heat-0", "fill-heat-1", "fill-heat-2", "fill-heat-3", "fill-heat-4", "fill-heat-5"];
+/** A tile's own colour, mixed with the shade as the light leaves it. The shader in moon-scene.ts does the same. */
+function fillOf(level: number, index: number, isToday: boolean, light: number) {
+  const token = level > 0 ? `--heat-${level}` : isToday ? "--waking" : `--moon-blank-${blankShade(index)}`;
+  return `color-mix(in srgb, var(${token}) ${Math.round(light * 100)}%, var(--moon-shadow))`;
+}
 
 /**
  * The moon as a still drawing. It paints before any script runs, and it stays
@@ -24,12 +28,12 @@ export function MoonPoster({ levels, todayIndex, className }: { levels: readonly
       const [x, y] = rotate([corner[0], corner[1], corner[2]] satisfies Vector, view);
       return `${x.toFixed(3)} ${(-y).toFixed(3)}`;
     });
-    return [<path key={index} d={`M${corners.join("L")}Z`} className={index === todayIndex && levels[index] === 0 ? "fill-waking" : FILLS[levels[index]]} fillOpacity={brightness(dot(facing, LIGHT)).toFixed(2)} />];
+    return [<path key={index} d={`M${corners.join("L")}Z`} style={{ fill: fillOf(levels[index], index, index === todayIndex, brightness(dot(facing, LIGHT))) }} />];
   });
 
   return (
     <svg viewBox={`${-VIEW_EXTENT} ${-VIEW_EXTENT} ${VIEW_EXTENT * 2} ${VIEW_EXTENT * 2}`} aria-hidden className={className}>
-      <circle r="1" className="fill-background-secondary" />
+      <circle r="1" style={{ fill: "var(--moon-ground)" }} />
       {tiles}
     </svg>
   );

@@ -6,9 +6,8 @@ import { useId, useRef, useState, useSyncExternalStore, useTransition } from "re
 import { AmountField } from "@/components/shared/amount-field";
 import { TimezoneOptions } from "@/components/shared/timezone-options";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { DISPLAY_NAME_MAX, type Preferences, preferencesSchema } from "@/features/profile/schema";
+import { type Preferences, preferencesSchema } from "@/features/profile/schema";
 import { sendChange } from "@/lib/http/send-change";
 
 type Values = Omit<Preferences, "sleepTarget"> & { sleepTarget: number | null };
@@ -79,11 +78,6 @@ export function PreferencesForm({ initial }: { initial: Preferences }) {
           <AmountField id={`${id}-target`} name="sleepTarget" type="duration" initial={initial.sleepTarget} isInvalid={problem?.field === "sleepTarget"} onChange={(sleepTarget) => update({ sleepTarget })} />
         </div>
         {hint("sleepTarget", "Every night is coloured against this, including the ones you already recorded.")}
-      </div>
-      <div>
-        <Label htmlFor={`${id}-name`}>Name</Label>
-        <Input id={`${id}-name`} name="name" autoComplete="name" maxLength={DISPLAY_NAME_MAX} value={values.name} onChange={(event) => update({ name: event.target.value })} {...describe("name")} />
-        {hint("name", "Only you see it.")}
       </div>
       <div>
         <Label htmlFor={`${id}-timezone`}>Timezone for new sleep</Label>

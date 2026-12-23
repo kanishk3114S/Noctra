@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { LogoMark, Wordmark } from "./logo";
 import { NavLink } from "./nav-link";
-import { NAVIGATION_ITEMS } from "./navigation";
+import { NAVIGATION_ITEMS, SETTINGS_ITEM } from "./navigation";
 import { SidebarToggle } from "./sidebar-toggle";
 import { ThemeToggle } from "./theme-toggle";
 
@@ -25,9 +25,9 @@ export function Sidebar() {
 
       <nav aria-label="Main" className="mt-6">
         <ul className="flex flex-col gap-1">
-          {NAVIGATION_ITEMS.map(({ label, href, icon: Icon }) => (
+          {[...NAVIGATION_ITEMS, SETTINGS_ITEM].map(({ label, href, also, icon: Icon }) => (
             <li key={href}>
-              <NavLink href={href} title={label} className={`${rowClass} ${currentClass}`}>
+              <NavLink href={href} also={also} title={label} className={`${rowClass} ${currentClass}`}>
                 <Icon aria-hidden className="size-4.5 shrink-0" strokeWidth={1.5} />
                 <span className="sidebar-collapsed:sr-only">{label}</span>
               </NavLink>

@@ -2,12 +2,14 @@ import { sql } from "drizzle-orm";
 import { authenticatedRole, crudPolicy } from "drizzle-orm/neon";
 import {
   type AnyPgColumn,
+  boolean,
   check,
   date,
   foreignKey,
   index,
   integer,
   numeric,
+  pgPolicy,
   pgTable,
   smallint,
   text,
@@ -18,7 +20,9 @@ import {
 
 /**
  * The overlap constraint, triggers and grants cannot be expressed here. They
- * live in drizzle/0001_constraints_triggers_grants.sql.
+ * live in drizzle/0001_constraints_triggers_grants.sql. What other people may
+ * see goes through the functions in drizzle/0004_community.sql, never through
+ * these tables: their policies stay limited to the owner.
  */
 
 /** The verified JWT's `sub` claim. Provided by the Neon Data API. */
@@ -46,6 +50,16 @@ export const profiles = pgTable(
     timezone: text("timezone"),
     sleepTargetMinutes: integer("sleep_target_minutes").notNull().default(480),
     theme: text("theme").notNull().default("midnight"),
+    /** The address of a public profile. Null until chosen. */
+    username: text("username").unique("profiles_username_key"),
+    bio: text("bio"),
+    /** Everything below is off until its owner turns it on. */
+    isPublic: boolean("is_public").notNull().default(false),
+    sharesNotes: boolean("shares_notes").notNull().default(false),
+    sharesGoals: boolean("shares_goals").notNull().default(false),
+    allowsComments: boolean("allows_comments").notNull().default(true),
+    /** Comments after this are new to the owner. */
+    commentsSeenAt: timestamp("comments_seen_at", { withTimezone: true, mode: "string" }).notNull().defaultNow(),
     ...timestamps,
   },
   (table) => [
@@ -53,6 +67,9 @@ export const profiles = pgTable(
     // Raises an error for a timezone Postgres does not know.
     check("profiles_timezone_valid", sql`${table.timezone} is null or (timestamptz 'epoch' at time zone ${table.timezone}) is not null`),
     check("profiles_sleep_target_range", sql`${table.sleepTargetMinutes} between 1 and 1440`),
+    check("profiles_username_format", sql`${table.username} ~ '^[a-z0-9_]{3,24}$'`),
+    check("profiles_bio_length", sql`char_length(${table.bio}) <= 280`),
+    check("profiles_public_needs_username", sql`not ${table.isPublic} or ${table.username} is not null`),
     ...ownerOnly(table.id),
   ],
 );
@@ -79,6 +96,8 @@ export const sleepSessions = pgTable(
     ...timestamps,
   },
   (table) => [
+    // Lets a comment prove that its night belongs to the profile it is on.
+    unique("sleep_sessions_id_user_id_key").on(table.id, table.userId),
     index("sleep_sessions_user_date_idx").on(table.userId, table.sleepDate),
     index("sleep_sessions_user_start_idx").on(table.userId, table.startAt),
     check("sleep_sessions_duration", sql`${table.endAt} > ${table.startAt} and ${table.endAt} <= ${table.startAt} + interval '24 hours'`),
@@ -145,4 +164,55 @@ export const goalEntries = pgTable(
     check("goal_entries_note_length", sql`char_length(${table.note}) <= 2000`),
     ...ownerOnly(table.userId),
   ],
+);
+
+/** Kept apart from profiles, so reading a profile never carries the picture along. */
+export const avatars = pgTable(
+  "avatars",
+  {
+    /** New with every picture, so its address can be cached for good. */
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: ownerId().unique("avatars_user_id_key"),
+    /** A small square JPEG, base64. */
+    image: text("image").notNull(),
+    createdAt: timestamps.createdAt,
+  },
+  (table) => [check("avatars_image_is_small_jpeg", sql`${table.image} like '/9j/%' and char_length(${table.image}) <= 120000`), ...ownerOnly(table.userId)],
+);
+
+/**
+ * Written through add_comment() only, which checks that the profile is open for
+ * comments. Both the writer and the owner of the profile can remove one.
+ */
+export const comments = pgTable(
+  "comments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    profileId: uuid("profile_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    authorId: uuid("author_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    /** The night it is about. Null is about the profile as a whole. */
+    sessionId: uuid("session_id"),
+    body: text("body").notNull(),
+    createdAt: timestamps.createdAt,
+  },
+  (table) => {
+    const isInvolved = sql`(select ${currentUserId}) in (${table.authorId}, ${table.profileId})`;
+    return [
+      foreignKey({
+        name: "comments_session_owner_fk",
+        columns: [table.sessionId, table.profileId],
+        foreignColumns: [sleepSessions.id, sleepSessions.userId],
+      }).onDelete("cascade"),
+      index("comments_profile_created_idx").on(table.profileId, table.createdAt),
+      index("comments_author_created_idx").on(table.authorId, table.createdAt),
+      index("comments_session_idx").on(table.sessionId),
+      check("comments_body_length", sql`char_length(${table.body}) between 1 and 1000`),
+      pgPolicy("comments_select", { for: "select", to: authenticatedRole, using: isInvolved }),
+      pgPolicy("comments_delete", { for: "delete", to: authenticatedRole, using: isInvolved }),
+    ];
+  },
 );

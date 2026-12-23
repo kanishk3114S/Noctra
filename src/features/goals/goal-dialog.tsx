@@ -11,7 +11,7 @@ import type { GoalInput } from "./schema";
 
 type GoalDialogProps = {
   label: string;
-  variant?: "primary" | "secondary";
+  variant?: "primary" | "secondary" | "ghost";
   /** The goal to edit. Leave out to create one. */
   goal?: Goal;
   start?: Partial<GoalInput>;

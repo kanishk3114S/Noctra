@@ -21,7 +21,7 @@ vi.mock("@/lib/auth/session", () => {
 
 const request = (body: unknown, origin = "http://localhost:3000") =>
   new Request("http://localhost:3000/api/profile", { method: "PATCH", headers: { host: "localhost:3000", origin }, body: JSON.stringify(body) });
-const preferences = { name: "Sam", sleepTarget: 450, timezone: "Asia/Calcutta" };
+const preferences = { sleepTarget: 450, timezone: "Asia/Calcutta" };
 const logIn = (user: User, secret: string) => callAuth("sign-in/email", { body: { email: user.email, password: secret } });
 
 let alice: User;
@@ -40,7 +40,7 @@ it("saves preferences for the signed-in user only", async () => {
   await getOrCreateProfile();
   current.user = alice;
   expect((await PATCH(request(preferences))).status).toBe(204);
-  expect(await getOrCreateProfile()).toMatchObject({ display_name: "Sam", sleep_target_minutes: 450, timezone: "Asia/Calcutta" });
+  expect(await getOrCreateProfile()).toMatchObject({ sleep_target_minutes: 450, timezone: "Asia/Calcutta" });
   expect((await PATCH(request({ ...preferences, timezone: null }))).status).toBe(204);
   expect(await getOrCreateProfile()).toMatchObject({ timezone: null });
   current.user = bob;

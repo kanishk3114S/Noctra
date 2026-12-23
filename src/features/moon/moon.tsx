@@ -3,25 +3,25 @@
 import { Pause, Play } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import type { HeatLevel } from "@/components/heatmap/heat-level";
 import { formatDuration } from "@/features/sleep/night";
 import { formatIsoDate } from "@/lib/dates/local-date";
 import { cn } from "@/lib/utils";
 
+import type { YearDay } from "./fill-year";
 import type { MoonScene } from "./moon-scene";
 import { nightSpiral, openingView, pickNight, VIEW_EXTENT } from "./night-spiral";
 
 const DAYS_PER_KEY: Record<string, number> = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 30, PageDown: -30 };
 const DRAG_THRESHOLD = 4;
 
-export type MoonNight = { date: string; minutes: number | null; level: HeatLevel };
-
 type MoonProps = {
   /** Every night of one year, January first. */
-  nights: readonly MoonNight[];
+  nights: readonly YearDay[];
   label: string;
   /** Shown until a night is picked. */
   hint: string;
+  /** Puts a value into words. Sleep, unless it says otherwise. */
+  format?: (value: number) => string;
   todayIndex?: number;
   /** Turns slowly on its own, with a button to stop it. */
   spin?: boolean;
@@ -32,12 +32,12 @@ type MoonProps = {
   captionClassName?: string;
 };
 
-function describe({ date, minutes }: MoonNight) {
+function describe({ date, value }: YearDay, format: (value: number) => string) {
   const day = formatIsoDate(date, { month: "long", day: "numeric" });
-  return { day, sleep: minutes === null ? "Not recorded" : formatDuration(minutes) };
+  return { day, amount: value === null ? "Not recorded" : format(value) };
 }
 
-export function Moon({ nights, label, hint, todayIndex, spin = false, poster, className, globeClassName, captionClassName }: MoonProps) {
+export function Moon({ nights, label, hint, format = formatDuration, todayIndex, spin = false, poster, className, globeClassName, captionClassName }: MoonProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sceneRef = useRef<MoonScene | null>(null);
   const dragRef = useRef<{ x: number; y: number; moved: boolean } | null>(null);
@@ -140,7 +140,7 @@ export function Moon({ nights, label, hint, todayIndex, spin = false, poster, cl
     sceneRef.current?.setSpinning(paused);
   }
 
-  const shown = describe(nights[selected ?? todayIndex ?? 0]);
+  const shown = describe(nights[selected ?? todayIndex ?? 0], format);
 
   return (
     <div className={className}>
@@ -151,7 +151,7 @@ export function Moon({ nights, label, hint, todayIndex, spin = false, poster, cl
         aria-valuemin={1}
         aria-valuemax={nights.length}
         aria-valuenow={(selected ?? todayIndex ?? 0) + 1}
-        aria-valuetext={`${shown.day}, ${shown.sleep}`}
+        aria-valuetext={`${shown.day}, ${shown.amount}`}
         onKeyDown={onKeyDown}
         onPointerDown={(event) => {
           dragRef.current = { x: event.clientX, y: event.clientY, moved: false };
@@ -186,7 +186,7 @@ export function Moon({ nights, label, hint, todayIndex, spin = false, poster, cl
             <span className="text-muted-foreground">{hint}</span>
           ) : (
             <>
-              <span className="font-semibold">{shown.sleep}</span> <span className="text-muted-foreground">{shown.day}</span>
+              <span className="font-semibold">{shown.amount}</span> <span className="text-muted-foreground">{shown.day}</span>
             </>
           )}
         </p>

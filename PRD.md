@@ -74,6 +74,8 @@ NOCTRA provides a centralized platform where personal activities become measurab
 | Sleep analytics charts | P1 |
 | CSV export | P1 |
 | Customization and themes | P1 |
+| Public or private profile, with picture and bio | P1 |
+| Explore other people's sleep, and comment | P1 |
 | Notifications | P2 |
 | AI insights | Phase 2 |
 
@@ -82,7 +84,7 @@ NOCTRA provides a centralized platform where personal activities become measurab
 - Smartwatch integration.
 - Automatic sleep detection.
 - Apple Health and Google Fit.
-- Public user profiles.
+- Profiles visible without signing in.
 - Social leaderboards.
 - AI chatbots.
 - Medical diagnosis.
@@ -102,7 +104,10 @@ Primary navigation:
 2. Sleep
 3. Goals
 4. Insights
-5. Settings
+5. Explore
+6. Settings
+
+Sleep and every active goal also share a strip of tabs on their pages, so moving between them keeps the same frame.
 
 Desktop uses a collapsible sidebar. Mobile uses compact navigation.
 
@@ -118,7 +123,9 @@ Desktop uses a collapsible sidebar. Mobile uses compact navigation.
 | `/goals` | Goal management |
 | `/goals/[goalId]` | Individual goal details |
 | `/insights` | Historical analytics |
-| `/settings` | User preferences |
+| `/explore` | People with a public profile |
+| `/people/[username]` | One person's public profile |
+| `/settings` | Profile and preferences |
 
 All application routes must be protected by authentication.
 
@@ -418,6 +425,8 @@ Completion: 80%.
 
 Route: `/goals/[goalId]`
 
+A goal opens as a NOCTRA of its own, with the same parts as the sleep overview: its year as a moon, today, figures and calendar. Creating a goal opens it.
+
 Display:
 - Goal information.
 - Target.
@@ -562,7 +571,19 @@ Store:
 - IANA timezone.
 - Daily sleep target.
 - Preferred theme.
+- Username, bio and picture (all optional).
+- Whether the profile is public, and whether it shares notes and goals and takes comments.
 - Creation timestamp.
+
+### 11.1 Public Profiles
+
+- A profile is private until its owner makes it public. That needs a username.
+- A public profile shows people signed in to NOCTRA the name, username, picture, bio, sleep target and every sleep with its times and quality.
+- Notes and goals are shared only when the owner turns each on. Both start off. A goal's own notes and description, the email and the timezone are never shared.
+- Making a profile private hides everything at once, comments included. Turning it back on brings them back.
+- People can comment on a profile or on one sleep. The author and the profile's owner can delete a comment. One person can write 30 an hour.
+- New comments are shown on the owner's overview until marked as read.
+- Pictures are shrunk in the browser to a small JPEG, which also drops the location a phone stores in them, and are kept in Postgres.
 
 ## 12. Database Architecture
 
@@ -579,6 +600,10 @@ Use Neon PostgreSQL. The schema is defined with Drizzle ORM in `src/db/schema.ts
 | timezone | TEXT |
 | sleep_target_minutes | INTEGER |
 | theme | TEXT |
+| username | TEXT, unique |
+| bio | TEXT |
+| is_public, shares_notes, shares_goals, allows_comments | BOOLEAN |
+| comments_seen_at | TIMESTAMPTZ |
 | created_at | TIMESTAMPTZ |
 | updated_at | TIMESTAMPTZ |
 
@@ -642,6 +667,14 @@ Unique constraint:
 
 Use a composite ownership-safe foreign key between goals and goal entries.
 
+### Table 5: avatars
+
+One small JPEG per person, with a new ID each time it changes, so a picture can be cached forever.
+
+### Table 6: comments
+
+Who wrote it, whose profile it is on, the sleep it is about (or none), the words and when.
+
 ## 13. Security
 
 Enable Row Level Security on every user-owned table. RLS must never be disabled to work around an error.
@@ -655,6 +688,7 @@ Requirements:
 - UPDATE must enforce ownership.
 - DELETE must enforce ownership.
 - Never trust a browser-supplied user ID.
+- Row policies stay owner-only, public profiles included. What others may see comes only from database functions that check the profile is public and return chosen columns.
 - Never expose the database connection strings or the auth cookie secret to the browser.
 - Never use the database owner connection to serve user requests. It bypasses RLS and exists only for migrations.
 - All mutations must verify authenticated ownership.
@@ -734,7 +768,7 @@ The visual experience should feel sophisticated, calm, tactile and data-driven.
 | Moonlight | Warm ivory | Sleep, the main action, the current selection |
 | Bedtime | Blue | Falling asleep |
 | Waking | Apricot | Waking up, and today |
-| Heat scale | Shadow to full moonlight, five steps | Share of target |
+| Heat scale | Dark: shadow to full moonlight. Light: greys, blue, then yellows | Share of target |
 | Hatching or a hollow tile | No fill | Not recorded |
 
 Exact values live in `src/app/globals.css`. Each `data-sky` value (dusk, evening, midnight, blue-hour, morning) repaints the neutrals for one section.
@@ -1380,7 +1414,7 @@ A client sends the waking date, both clock times and the timezone. The server wo
 | Method | Endpoint | Purpose |
 |---|---|---|
 | POST | `/api/goals` | Create goal |
-| PATCH | `/api/profile` | Update sleep target, name and timezone |
+| PATCH | `/api/profile` | Update sleep target and timezone |
 | PATCH | `/api/goals/[id]` | Update goal, or archive and restore it with `archived` |
 | DELETE | `/api/goals/[id]` | Delete goal |
 | GET | `/api/goals/[id]/entries/[date]` | One day with its note |
@@ -1388,6 +1422,19 @@ A client sends the waking date, both clock times and the timezone. The server wo
 | DELETE | `/api/goals/[id]/entries/[date]` | Delete progress |
 
 The goal pages read goals and their recorded days on the server. Progress sent without a note keeps the note already there.
+
+### Community APIs
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| PATCH | `/api/profile/about` | Name, username, bio and sharing |
+| PUT, DELETE | `/api/profile/avatar` | Set or remove the picture |
+| PUT | `/api/profile/comments-seen` | Mark new comments as read |
+| GET | `/api/avatars/[id]` | One picture |
+| GET | `/api/people/[username]/days` | Their days in a range |
+| GET | `/api/people/[username]/sessions` | Their sleeps on one day |
+| GET, POST | `/api/people/[username]/comments` | Read or write comments |
+| DELETE | `/api/comments/[id]` | Delete a comment |
 
 All APIs must:
 

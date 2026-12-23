@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { cacheLife } from "next/cache";
 import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
 import { Suspense } from "react";
 
 import { PageHeader } from "@/components/layout/page-header";
@@ -8,6 +9,8 @@ import { Panel, PanelHeader, PanelTitle } from "@/components/shared/panel";
 import { RegionError, RegionLoading } from "@/components/shared/region-state";
 import { StatStrip } from "@/components/shared/stat-strip";
 import { TodayLabel } from "@/components/shared/today-label";
+import { NewComments } from "@/features/community/new-comments";
+import { listNewComments } from "@/features/community/people";
 import { GoalList } from "@/features/goals/goal-list";
 import { GoalStarters } from "@/features/goals/goal-starters";
 import { listRecentEntries } from "@/features/goals/goals";
@@ -15,15 +18,16 @@ import { loadGoalList } from "@/features/goals/load-goal-list";
 import { RecentActivity } from "@/features/overview/recent-activity";
 import { getOrCreateProfile } from "@/features/profile/profile";
 import { FirstNight } from "@/features/sleep/first-night";
-import { LatestSleep } from "@/features/sleep/latest-sleep";
+import { LatestDays } from "@/features/sleep/latest-days";
 import { LogSleep } from "@/features/sleep/log-sleep";
+import { wholeDays } from "@/features/sleep/day-track";
 import { yearWithEdges } from "@/features/sleep/days";
 import { formatDuration } from "@/features/sleep/night";
 import { listSessions, listSleepDays } from "@/features/sleep/sessions";
 import { SleepCalendar } from "@/features/sleep/sleep-calendar";
-import { YearMoon } from "@/features/sleep/year-moon";
+import { SleepMoon } from "@/features/sleep/sleep-moon";
 import { yearStats } from "@/features/sleep/year-stats";
-import type { SleepSession } from "@/db/types";
+import type { NewComment, SleepSession } from "@/db/types";
 import { requireUser } from "@/lib/auth/session";
 import { attempt } from "@/lib/attempt";
 import { addDays } from "@/lib/dates/local-date";
@@ -32,6 +36,8 @@ import { toLocalTime } from "@/lib/dates/time-zone";
 export const metadata: Metadata = { title: "Overview" };
 
 const RECENT = 5;
+/** Enough for about a week of split sleep. */
+const LATEST_SLEEPS = 20;
 const GOALS_SHOWN = 5;
 
 export default function DashboardPage() {
@@ -47,6 +53,17 @@ export default function DashboardPage() {
   );
 }
 
+/** Comments are extra: when they fail, sleep still shows. */
+async function loadNews(): Promise<NewComment[]> {
+  try {
+    return await listNewComments();
+  } catch (error) {
+    unstable_rethrow(error);
+    console.error(error);
+    return [];
+  }
+}
+
 async function loadOverview() {
   "use cache: private";
   cacheLife("personal");
@@ -54,11 +71,12 @@ async function loadOverview() {
   const now = new Date();
   // Yesterday in UTC is never later than the user's own date, wherever they are.
   const firstYear = addDays(now.toISOString().slice(0, 10), -1).slice(0, 4);
-  const [profile, days, { sessions }] = await Promise.all([getOrCreateProfile(), listSleepDays(yearWithEdges(firstYear).start), listSessions({ limit: RECENT })]);
+  const [profile, days, { sessions: latest, hasMore }, news] = await Promise.all([getOrCreateProfile(), listSleepDays(yearWithEdges(firstYear).start), listSessions({ limit: LATEST_SLEEPS }), loadNews()]);
+  const sessions = wholeDays(latest, hasMore);
   const { timezone, sleep_target_minutes: target } = profile;
   // Where they last slept stands in for a chosen timezone. Without any sleep there is nothing to misdate.
   const year = Number(toLocalTime(now, timezone ?? sessions.at(0)?.timezone ?? "UTC").date.slice(0, 4));
-  return { target, timezone, days, sessions, year, firstYear: Number(firstYear) };
+  return { news, username: profile.username, target, timezone, days, sessions, year, firstYear: Number(firstYear) };
 }
 
 async function loadGoalsAndActivity() {
@@ -75,13 +93,13 @@ async function SleepOverview() {
   const loaded = await attempt(loadOverview);
   if (!loaded) return <RegionError title="Your sleep couldn't load" />;
 
-  const { target, timezone, days, sessions, year, firstYear } = loaded;
-  const latest = sessions.find(({ session_type }) => session_type === "main") ?? sessions.at(0);
+  const { news, username, target, timezone, days, sessions, year, firstYear } = loaded;
   return (
     <div className="stagger flex flex-col gap-8">
+      {news.length > 0 ? <NewComments comments={news} username={username} /> : null}
       <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:pb-10">
-        <YearMoon days={days} target={target} />
-        {latest ? <LatestSleep session={latest} target={target} /> : <FirstNight target={target} timezone={timezone} />}
+        <SleepMoon days={days} target={target} />
+        {sessions.length > 0 ? <LatestDays sessions={sessions} target={target} /> : <FirstNight target={target} timezone={timezone} />}
       </div>
 
       <StatStrip label="Sleep statistics" stats={yearStats(year, days, target)} />

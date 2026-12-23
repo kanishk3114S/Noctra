@@ -1,5 +1,5 @@
 import { heatLevel } from "@/components/heatmap/heat-level";
-import type { MoonNight } from "@/features/moon/moon";
+import type { YearDay } from "@/features/moon/fill-year";
 import { DEFAULT_SLEEP_TARGET_MINUTES } from "@/features/sleep/night";
 import { buildYearGrid } from "@/lib/dates/year-grid";
 
@@ -10,7 +10,7 @@ export const EXAMPLE_YEAR = 2027;
  * Made-up nights for the landing page, always shown as an example. The same
  * numbers come out every time, so the server and the browser agree.
  */
-export function buildExampleYear(year: number): MoonNight[] {
+export function buildExampleYear(year: number): YearDay[] {
   let seed = year;
   const random = () => {
     seed = (seed * 16807) % 2147483647;
@@ -22,6 +22,6 @@ export function buildExampleYear(year: number): MoonNight[] {
     const weekend = row === 0 || row === 6 ? 48 : 0;
     const roughPatch = index > 118 && index < 150 ? -105 : 0;
     const minutes = Math.round((430 + season + weekend + roughPatch + (random() + random() - 1) * 130) / 5) * 5;
-    return skipped ? { date, minutes: null, level: 0 } : { date, minutes, level: heatLevel(minutes, DEFAULT_SLEEP_TARGET_MINUTES) };
+    return skipped ? { date, value: null, level: 0 } : { date, value: minutes, level: heatLevel(minutes, DEFAULT_SLEEP_TARGET_MINUTES) };
   });
 }

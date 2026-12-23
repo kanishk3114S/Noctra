@@ -8,7 +8,7 @@ A premium sleep and personal goal tracker. Next.js App Router, strict TypeScript
 
 ## Current phase
 
-Done: landing page, design system, app shell, empty app screens, authentication, database schema with migrations and RLS, sleep logging (add, edit, delete, history, dashboard), the heatmap engine (year, month, week, day dialog), goals (create, log, archive, delete, streaks, a calendar each), settings (sleep target, name, timezone, password, account deletion), insights (charts, date ranges, goals beside sleep, CSV export). Not built yet: deployment (next). Work on them only when asked, one vertical slice at a time.
+Done: landing page, design system, app shell, empty app screens, authentication, database schema with migrations and RLS, sleep logging (add, edit, delete, history, dashboard), the heatmap engine (year, month, week, day dialog), goals (create, log, archive, delete, streaks, a calendar each), settings (sleep target, name, timezone, password, account deletion), insights (charts, date ranges, goals beside sleep, CSV export), deployment (Vercel, every push to `main`), profiles, Explore and comments. New work only when asked, one vertical slice at a time.
 
 - `/` is the public landing page. It is static; only the moon, the example week and the goal demo run in the browser.
 - Example data (`example-year.ts`, `example-week.ts`, the goal demo) is always labelled as an example on screen. Insights shows the example week only to someone who has recorded nothing.
@@ -70,6 +70,9 @@ One night lights one tile. A year is a moon of tiles; laid flat, it is the heatm
 - **Colour has a job.** Moonlight (`primary`) is sleep, the main action and the current selection. Blue (`bedtime`) is falling asleep. Apricot (`waking`) is waking up, and today. `heat-0` to `heat-5` is share of target. Everything else is neutral.
 - **Goals bring their own hue.** `data-goal-color` repaints `heat-1` to `heat-5` for whatever is inside it. Add a colour there and in `GOAL_COLORS`, clear of bedtime blue and waking apricot.
 - **Not recorded is hollow or `hatched`.** Never use hatching as decoration.
+- **Light heat scale:** greys up to three quarters of the target, then blue, then yellows. White and grey are the majority on purpose. Text on a tile uses `text-heat-text-*`.
+- **Spaces:** sleep and each goal are pages of the same shape under `(app)/(spaces)`, joined by `SpaceSwitcher`. `YearMoon` carries over between them.
+- **A day with several sleeps** is drawn by `DayTimeline`, with the gaps between. Its maths is in `sleep/day-track.ts`.
 - **Signatures:** the moon (`features/moon`) for a year, the night axis (`features/sleep/night-axis.tsx`) for one night, 6 PM to noon. Reuse them; don't draw new ones.
 - `data-sky` repaints a section. That element must also set `bg-background text-foreground`.
 - Lexend (`font-display`) for headings and large figures, Hanken Grotesk for the rest, tabular figures for times. Use the `type-*` utilities for sizes.
@@ -108,6 +111,7 @@ One night lights one tile. A year is a moon of tiles; laid flat, it is the heatm
 - User data goes through `getDataApi()`, which sends the user's JWT so RLS applies. `DATABASE_URL*` is the owner role, bypasses RLS, and is for migrations only: never import it into `src/`.
 - Account deletion is the database function `delete_account()`, because Neon Auth has no endpoint for it. It takes no arguments, so the verified token alone says who is deleted. A new user-owned table must cascade from `profiles` to be covered.
 - Refresh the Data API schema cache in the Neon Console after a migration.
+- What people see of each other comes only from the functions in `drizzle/0004_community.sql`, read through `community/people.ts`. Row policies stay owner-only. A new shared field is added there, never by loosening a policy. `visible_profile` is the one rule for who can be seen.
 - Every user-owned table has Row Level Security for select, insert, update and delete. Never trust a user ID sent by the browser. Validate every API input with Zod.
 
 ## Secrets

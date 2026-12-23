@@ -98,9 +98,9 @@ export async function createGoal(input: ValidGoalInput): Promise<ChangeOutcome> 
     return { ok: false, status: 409, message: `You have ${MAX_GOALS} goals, which is the most NOCTRA keeps. Delete one you no longer need first.` };
   }
   const table = await goals();
-  const { error } = await table.insert(toRow(input));
+  const { data, error } = await table.insert(toRow(input)).select("id").single();
   if (error) throw new Error(`Could not save the goal (${error.code})`);
-  return { ok: true };
+  return { ok: true, id: data.id };
 }
 
 /** The tracking type is fixed: changing it would give every recorded day another meaning. */

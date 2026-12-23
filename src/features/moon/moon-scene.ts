@@ -1,4 +1,4 @@
-import { AMBIENT, dot, DUSK_LINE, FULL_LIGHT, LIGHT, type Vector, tileAxes, TILE_HALF, type View, viewFacing, VIEW_EXTENT } from "./night-spiral";
+import { AMBIENT, BLANK_SHADES, blankShade, dot, DUSK_LINE, FULL_LIGHT, LIGHT, type Vector, tileAxes, TILE_HALF, type View, viewFacing, VIEW_EXTENT } from "./night-spiral";
 
 const TILE_THICKNESS = 0.03;
 const CORNER_STEPS = 4;
@@ -157,8 +157,13 @@ export function createMoonScene(canvas: HTMLCanvasElement, options: MoonSceneOpt
   const program = createProgram(gl);
   /** The colour of the unlit side, and of every night. */
   function currentColors() {
-    const [shadow, waking, ...heat] = readColors(canvas, ["--background-secondary", "--waking", ...[0, 1, 2, 3, 4, 5].map((level) => `--heat-${level}`)]);
-    return { shadow, nightColors: new Float32Array(levels.flatMap((level, index) => (index === todayIndex && level === 0 ? waking : heat[level]))) };
+    const blanks = Array.from({ length: BLANK_SHADES }, (_, shade) => `--moon-blank-${shade}`);
+    const [shadow, waking, ...rest] = readColors(canvas, ["--moon-shadow", "--waking", ...blanks, ...[1, 2, 3, 4, 5].map((level) => `--heat-${level}`)]);
+    const colorOf = (level: number, index: number) => {
+      if (level > 0) return rest[BLANK_SHADES + level - 1];
+      return index === todayIndex ? waking : rest[blankShade(index)];
+    };
+    return { shadow, nightColors: new Float32Array(levels.flatMap(colorOf)) };
   }
   const { shadow, nightColors } = currentColors();
 
